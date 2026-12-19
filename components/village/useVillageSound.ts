@@ -15,11 +15,35 @@ function villagePlayer() {
   const bgm = new Audio('/Tines_of_December.mp3')
   bgm.loop = true
   bgm.preload = 'auto'
-  bgm.volume = .36
+  bgm.defaultPlaybackRate = .84
+  bgm.playbackRate = .84
+  bgm.preservesPitch = true
+  bgm.volume = .32
   bgm.hidden = true
   bgm.setAttribute('aria-hidden','true')
   document.body.appendChild(bgm)
   const ctx = window.AudioContext ? new AudioContext() : null
+  if (ctx) {
+    // Keep the original MP3 intact. Smooth sharp upper notes and level peaks
+    // in real time, then set the background track's listening volume.
+    const smooth = ctx.createBiquadFilter()
+    smooth.type = 'highshelf'
+    smooth.frequency.value = 4000
+    smooth.gain.value = -3.5
+    const compressor = ctx.createDynamicsCompressor()
+    compressor.threshold.value = -24
+    compressor.knee.value = 20
+    compressor.ratio.value = 4
+    compressor.attack.value = .008
+    compressor.release.value = .42
+    const musicVolume = ctx.createGain()
+    musicVolume.gain.value = .4
+    smooth.connect(compressor).connect(musicVolume).connect(ctx.destination)
+    try {
+      ctx.createMediaElementSource(bgm).connect(smooth)
+      bgm.volume = 1
+    } catch { /* direct media playback remains available as a fallback */ }
+  }
 
   function note(key:number, at:number, length:number, volume:number, wave:OscillatorType) {
     if (!ctx || ctx.state === 'closed') return
@@ -28,7 +52,7 @@ function villagePlayer() {
     source.type = wave
     source.frequency.value = 440 * 2 ** ((key-69)/12)
     envelope.gain.setValueAtTime(0,at)
-    envelope.gain.linearRampToValueAtTime(volume,at+.012)
+    envelope.gain.linearRampToValueAtTime(volume,at+.025)
     envelope.gain.exponentialRampToValueAtTime(.0001,at+length)
     source.connect(envelope).connect(ctx.destination)
     source.start(at)
@@ -48,9 +72,9 @@ function villagePlayer() {
     play(cue:Cue) {
       if (!ctx || ctx.state === 'closed') return
       cues[cue].forEach((key,i) => {
-        const at = ctx.currentTime + i*.067
-        note(key,at,.16,cue==='hover'?.018:.065,'triangle')
-        note(key+12,at,.09,cue==='hover'?.003:.009,'square')
+        const at = ctx.currentTime + i*.075
+        note(key,at,.19,cue==='hover'?.007:.025,'triangle')
+        note(key+12,at,.12,cue==='hover'?.001:.0025,'sine')
       })
     },
     stop() {
