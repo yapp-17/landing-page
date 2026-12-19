@@ -1,0 +1,39 @@
+{
+  "manifest_version": 3,
+  "name": "X-MAS — Christmas OFF (Beta)",
+  "version": "0.2.0",
+  "description": "크리스마스 키워드가 포함된 웹 콘텐츠를 숨기는 베타 확장 프로그램",
+  "permissions": [
+    "storage"
+  ],
+  "action": {
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle",
+      "exclude_matches": [
+        "https://solo-hunter-kr.basicarmadillo8.chatgpt.site/*"
+      ]
+    },
+    {
+      "matches": [
+        "https://solo-hunter-kr.basicarmadillo8.chatgpt.site/*"
+      ],
+      "js": [
+        "bridge.js"
+      ],
+      "run_at": "document_start"
+    }
+  ],
+  "background": {
+    "service_worker": "background.js"
+  }
+}
