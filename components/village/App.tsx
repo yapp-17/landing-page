@@ -310,6 +310,7 @@ function Notebook() {
   const [message,setMessage] = useState('')
   const [count,setCount] = useState<number|null>(null)
   const [point,setPoint] = useState<number|null>(null)
+  const [localPoint,setLocalPoint] = useState<number|null>(null)
   const [rank,setRank] = useState<number|null>(null)
   const [connection,setConnection] = useState('')
   const [avatarType,setAvatarType] = useState(0)
@@ -328,7 +329,7 @@ function Notebook() {
     window.postMessage(request, location.origin)
     retry.current = window.setTimeout(() => window.postMessage(request, location.origin), 650)
     timer.current = window.setTimeout(() => {
-      setCount(null)
+      setCount(null); setPoint(null); setLocalPoint(null); setRank(null)
       setConnection('응답이 없어요. 확장 프로그램 팝업에서 이 탭을 연결해 주세요.')
     }, 1800)
   }, [])
@@ -358,12 +359,14 @@ function Notebook() {
       if (!Number.isSafeInteger(value) || value < 0 || value > 100_000_000) return
       window.clearTimeout(timer.current); window.clearTimeout(retry.current)
       setCount(value)
-      if (Number.isSafeInteger(event.data.point) && event.data.point >= 0) setPoint(event.data.point)
-      if (Number.isSafeInteger(event.data.rank) && event.data.rank > 0) setRank(event.data.rank)
+      const {textBlocked, imageBlocked} = event.data
+      setLocalPoint(Number.isSafeInteger(textBlocked) && Number.isSafeInteger(imageBlocked) ? textBlocked + 5 * imageBlocked : null)
+      setPoint(Number.isSafeInteger(event.data.point) ? event.data.point : null)
+      setRank(Number.isSafeInteger(event.data.rank) && event.data.rank > 0 ? event.data.rank : null)
       if (typeof event.data.nickname === 'string' && event.data.nickname) {
         setSavedName(event.data.nickname); setNickname(event.data.nickname); store('xmas-nickname', event.data.nickname)
       }
-      setConnection(event.data.serverConnected ? '서버와 동기화되었습니다.' : '확장 프로그램 연결됨 · 서버 동기화 대기 중')
+      setConnection(event.data.serverConnected ? '서버와 동기화되었습니다.' : (event.data.nickname ? '서버 동기화 대기 중' : '닉네임을 저장하면 차단 기록이 랭킹에 반영됩니다.'))
     }
     function visible() { if (document.visibilityState === 'visible') refresh() }
     window.addEventListener('message', receive)
@@ -388,7 +391,7 @@ function Notebook() {
     window.clearTimeout(registerTimer.current)
     registerTimer.current = window.setTimeout(() => setMessage('확장 프로그램 팝업에서 이 주민 수첩을 연결한 뒤 다시 저장해 주세요.'), 1800)
   }
-  const xp = point
+  const xp = point ?? localPoint
   const level = point===null ? null : 1+Math.floor(point/2000)
   const levelXp = point===null ? 0 : point%2000
   return <div data-xmas-notebook className={`${shell} resident-notebook pt-6 pb-20`}>
@@ -422,7 +425,7 @@ function Notebook() {
     <section aria-labelledby="personal-record" className="mt-9">
       <h2 id="personal-record" className="mb-4 flex items-center gap-3 text-2xl font-black text-snow"><Icon name="snow" className="size-6 text-ice" /> 내 사냥 기록</h2>
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="resident-surface record-card record-xp"><div className="record-icon"><Icon name="trophy" className="size-8" /></div><div className="min-w-0 flex-1"><p className="text-sm font-extrabold sm:text-base">누적 포인트</p><p key={xp??'none'} className="record-value font-pixel">{xp===null?'—':number(xp)} <small>점</small></p><p className="mt-2 text-sm font-bold text-[#76533b]">텍스트 +1 · 이미지 +5 포인트</p></div><i className="resident-sparkle record-sparkle" aria-hidden="true"/></div>
+        <div className="resident-surface record-card record-xp"><div className="record-icon"><Icon name="trophy" className="size-8" /></div><div className="min-w-0 flex-1"><p className="text-sm font-extrabold sm:text-base">{point === null && localPoint !== null ? '예상 포인트 · 기기 기록' : '누적 포인트'}</p><p key={xp??'none'} className="record-value font-pixel">{xp===null?'—':number(xp)} <small>점</small></p><p className="mt-2 text-sm font-bold text-[#76533b]">텍스트 +1 · 이미지 +5 포인트</p></div><i className="resident-sparkle record-sparkle" aria-hidden="true"/></div>
         <div className="resident-surface record-card record-blocks"><div className="record-icon"><Icon name="snow" className="size-8" /></div><div className="min-w-0 flex-1"><p className="text-sm font-extrabold sm:text-base">차단한 콘텐츠 수</p><p key={count??'none'} className="record-value font-pixel">{count===null?'—':number(count)} <small>개</small></p><p className="mt-2 text-sm font-bold text-[#6c4c58]">나의 누적 사냥 기록</p></div><i className="resident-sparkle record-sparkle" aria-hidden="true"/></div>
       </div>
       {count===null && <div className="resident-connect-guide mt-4 flex flex-wrap items-center justify-between gap-3 p-4 sm:px-5"><div><p className="font-extrabold">확장 프로그램을 설치하면 기록이 열립니다.</p><p className="mt-1 max-w-2xl text-sm leading-relaxed text-[#6c4c58]">이 화면에서 닉네임을 저장하고 팝업에서 자동 사냥 또는 수동 사냥을 선택하세요.</p></div><a href="#download" className="resident-button inline-flex min-h-10 items-center gap-2 px-4 text-sm font-extrabold">설치 안내 <Icon name="arrow" className="size-4" /></a></div>}
