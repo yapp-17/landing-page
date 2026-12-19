@@ -10,7 +10,11 @@ function Sleigh() {
       <path fill="#ff4861" d="M37 8h10v3h3v4H40v-4h-3zM33 24h14v10H33z"/>
       <path fill="#ffbc8e" d="M39 18h11v3h3v3H39z"/>
       <path fill="#fff7e9" d="M28 15h5v5h-5zm7 0h17v4H35zm1 4h5v4h10v6h-3v2h-6v-2h-3v-3h-3z"/>
-      <path fill="#41232f" d="M46 19h2v3h-2z"/>
+      <path fill="#41232f" d="M43 18h2v-1h3v1h-2v1h-3zm3 2h3v2h-3z"/>
+      <path fill="#a74a54" d="M49 25h3v2h-3z"/>
+      <path className="cry-stream" fill="#c9edff" d="M46 22h3v4h-1v4h-2z"/>
+      <path className="cry-drop santa-tear" fill="#d9f3ff" d="M39 27h2v3h1v2h-4v-2h1z"/>
+      <path className="cry-drop santa-tear second-tear" fill="#e9faff" d="M51 28h2v3h1v2h-4v-2h1z"/>
       <path fill="#fb4a60" d="M40 29h5v2h6v-3h5v7H40z"/>
       {/* Polished runners and reins */}
       <path stroke="#f7c675" fill="none" d="M55 30Q72 36 96 21M55 29Q72 32 96 20"/>
@@ -23,7 +27,10 @@ function Sleigh() {
         <path fill="#bc714c" d="M74 21h4v2h14v-5h4v-4h11v4h6v5h-4v2h-8v4h-4v3H79v-3h-3v-4h-2z"/>
         <path fill="#eba76c" d="M78 23h15v-4h5v-4h9v4h4v3h-9v-2h-3v5h-4v3H78zm18-6h-4v-4h4z"/>
         <path fill="#ffebbf" d="M73 20h4v4h-4zm29 1h11v3h-12v3h-3v-5h4zM84 30h10v2H84z"/>
-        <path fill="#452938" d="M103 16h2v3h-2z"/>
+        <path fill="#452938" d="M100 15h2v-1h4v2h-3v1h-3zm3 3h3v2h-3z"/>
+        <path fill="#c9edff" className="cry-stream" d="M103 20h3v4h-1v3h-2z"/>
+        <path className="cry-drop deer-tear" fill="#dcf5ff" d="M99 22h2v3h1v2h-4v-2h1z"/>
+        <path className="cry-drop deer-tear second-tear" fill="#f1fbff" d="M108 24h2v3h1v2h-4v-2h1z"/>
         <path fill="#ffe173" d="M93 21h3v3h4v3h-5v-3h-2z"/>
         <path fill="#ffda78" d="M98 26h3v3h-3z"/>
         <path fill="#d98b55" d="M79 26h5v5h-6v2h-8v-3h6v-2h3zm15 1h11v-2h5v4h-5v2H94z"/>
@@ -37,7 +44,7 @@ function Sleigh() {
 function SnowDay() {
   return <svg className="village-play" viewBox="0 0 138 70" shapeRendering="crispEdges">
     <path fill="#432535" opacity=".65" d="M6 62h34v4H6zm81-1h48v5H87z"/>
-    {/* Resident with a mint pom-pom hat */}
+    {/* Resident with a red pom-pom hat */}
     <g className="pitcher">
       <path fill="#583344" d="M13 51h18v9h4v4H23v-7h-3v7H8v-4h5z"/>
       <path fill="#b82c49" d="M13 40h17v5h5v6h-6v4H12z"/>
@@ -63,7 +70,13 @@ function SnowDay() {
       <path fill="#fffaf4" d="M100 39h17v5h5v12h-4v4H96V48h4z"/>
       <path fill="#e4d7df" d="M102 19h17v4h4v13h-4v4h-17v-3h-5V23h5z"/>
       <path fill="#fffcf6" d="M102 20h12v4h5v10h-4v4h-14v-3h-4V24h5z"/>
-      <path fill="#442838" d="M102 27h3v3h-3zm10 0h3v3h-3zm-6 19h4v4h-4zm0 8h4v4h-4zm-10-36h6V7h17v11h6v5H96z"/>
+      <path fill="#442838" d="M101 26h2v-1h3v2h-3v1h-2zm10-1h3v1h3v2h-2v-1h-4zM102 29h3v2h-3zm10 0h3v2h-3zm-6 17h4v4h-4zm0 8h4v4h-4zm-10-36h6V7h17v11h6v5H96z"/>
+      <path fill="#442838" d="M107 36h2v-2h5v2h2v2h-2v-2h-5v2h-2z"/>
+      <path className="cry-stream" fill="#a6dafa" d="M102 31h3v5h-1v4h-2zm10 0h3v5h-1v4h-2z"/>
+      <path fill="#e2f6ff" d="M102 31h1v6h-1zm10 0h1v6h-1z"/>
+      <path className="cry-drop snowman-tear" fill="#c9edff" d="M96 34h2v4h1v3h-4v-3h1z"/>
+      <path className="cry-drop snowman-tear second-tear" fill="#e0f5ff" d="M120 35h2v4h1v3h-4v-3h1z"/>
+      <path fill="#ffc1c7" d="M99 33h2v2h-2zm17 0h2v2h-2z"/>
       <path fill="#ff922e" d="M96 32h11v4h-6v-2h-5z"/>
       <path fill="#ff5267" d="M102 14h17v4h-17zm-4 24h24v5h-4v10h-5V43H98z"/>
       <path fill="#ffecab" d="M101 38h3v5h-3zm12 10h5v2h-5z"/>

@@ -142,23 +142,58 @@
 }
 .hero-copy h1 { text-shadow: 0 3px 16px #10080dbb; }
 .hero-copy h1 .hero-red { color: var(--color-berry); text-shadow: 0 0 22px #ff526755, 0 3px 0 #421728; }
+.hero-copy .christmas-word {
+  position: relative;
+  display: inline-block;
+  isolation: isolate;
+  color: #fff4b4;
+  -webkit-text-stroke: .4px #ffe76a;
+  text-shadow: 2px 3px 0 #7c451f, 0 0 15px #ffe76a77;
+}
+.christmas-word::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  left: -3%; right: -3%; top: 52%;
+  height: clamp(3px,.5vw,7px);
+  background: #ff5267;
+  box-shadow: 0 0 8px #ff526799;
+  transform: rotate(-9deg);
+  clip-path: polygon(0 25%,8% 25%,8% 0,94% 0,94% 25%,100% 25%,100% 75%,92% 75%,92% 100%,6% 100%,6% 75%,0 75%);
+  pointer-events: none;
+}
+.cry-stream, .cry-drop {
+  filter: drop-shadow(0 0 1px #b4e7ff);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cry-drop { animation: pixel-cry 1.3s steps(6,end) infinite; transform-box: fill-box; transform-origin: center; }
+  .cry-drop.second-tear { animation-delay: -.65s; }
+  .cry-drop.deer-tear { animation-duration: 1.05s; }
+  .cry-drop.snowman-tear { animation-duration: 1.5s; }
+}
+@keyframes pixel-cry {
+  0% { opacity: .92; transform: translateY(-1px) scale(.75); }
+  15% { opacity: 1; transform: translateY(0) scale(1); }
+  78% { opacity: .8; transform: translateY(11px); }
+  100% { opacity: 0; transform: translateY(15px); }
+}
 .village-sleigh, .village-play {
   position: absolute;
   overflow: visible;
   filter: drop-shadow(0 3px 0 #170b1266);
 }
-.village-sleigh { width: clamp(132px, 16vw, 265px); left: 7%; top: 12%; }
-.village-play { width: clamp(175px, 18vw, 300px); right: 6%; bottom: 10%; }
+.village-sleigh { width: clamp(210px, 24vw, 370px); left: 4%; top: 7%; }
+.village-play { width: clamp(245px, 26vw, 400px); right: 3%; bottom: 5%; }
 .nose-light { filter: drop-shadow(0 0 3px #ff5267); }
-@media (max-width: 920px) {
-  .village-sleigh { top: 4%; left: 5%; }
-  .village-play { right: 2%; bottom: 38px; width: 152px; }
-  .hero-copy { padding-bottom: 140px; padding-top: 93px; }
+@media (max-width: 1050px) {
+  .village-sleigh { top: 3%; left: 4%; width: 240px; }
+  .village-play { right: calc(50% - 135px); bottom: 32px; width: 270px; }
+  .hero-copy { padding-bottom: 188px; padding-top: 125px; }
 }
 @media (max-width: 639px) {
-  .hero-copy { padding-block: 96px 146px; }
-  .village-sleigh { top: 20px; left: 10%; width: 122px; }
-  .village-play { right: calc(50% - 88px); width: 176px; bottom: 42px; }
+  .hero-copy { padding-block: 116px 178px; }
+  .village-sleigh { top: 12px; left: 5%; width: 210px; }
+  .village-play { right: calc(50% - 126px); width: 252px; bottom: 32px; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .sleigh-float { animation: sleigh-ride 8s ease-in-out infinite; }

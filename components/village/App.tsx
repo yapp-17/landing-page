@@ -155,7 +155,7 @@ function Landing({hover}: {hover:()=>void}) {
       <VillageGuests />
       <div className={`${shell} hero-copy flex flex-col items-center justify-center text-center`}>
         <div className="mb-4 inline-flex max-w-full items-center gap-2 text-berry"><span aria-hidden="true" className="size-1.5 shrink-0 bg-berry shadow-[0_0_6px_#ff5267] " /><span className="font-pixel text-[10px] leading-relaxed sm:text-xs">404 CHRISTMAS NOT FOUND</span></div>
-        <h1 id="hero" className="text-[clamp(1.6rem,8.35vw,5rem)] leading-[1.07] font-black tracking-[-.065em]">우리 마을에는<br/><span className="hero-red">크리스마스가 없습니다.</span></h1>
+        <h1 id="hero" className="text-[clamp(1.6rem,8.35vw,5rem)] leading-[1.07] font-black tracking-[-.065em]">우리 마을에는<br/><span className="hero-red"><span className="christmas-word">크리스마스</span>가 없습니다.</span></h1>
         <p className="mt-4 text-base leading-[1.45] text-[#f9ecee] sm:text-[19px]">크리스마스 콘텐츠를 차단하고,<br/>평범한 12월 25일을 되찾으세요.</p>
         <div className="village-actions">
           <a href="#download" className="pixel-key" onMouseEnter={hover}>
