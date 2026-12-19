@@ -4,25 +4,35 @@
 
 ## 실행
 
-별도의 패키지 설치나 빌드 없이 정적 웹사이트로 실행할 수 있습니다.
+Next.js(App Router, TypeScript) 프로젝트입니다. Node.js 20 이상이 필요합니다.
 
 ```bash
-python3 -m http.server 8000
+npm install
+npm run dev      # 개발 서버: http://localhost:3000
+npm run build    # 프로덕션 빌드
+npm run start    # 빌드 결과 실행
 ```
 
-브라우저에서 http://localhost:8000 을 엽니다.
+## 배포 (Vercel)
+
+저장소를 Vercel 에 연결하면 Next.js 로 자동 인식됩니다. 별도 설정은 필요 없습니다.
 
 ## 구성
 
-- `index.html` — 메인 화면, 제품 설명, FAQ, 설치 안내, 주민 수첩
-- `style.css` — 반응형 디자인
-- `app.js` — 화면 이동, 랭킹 기간 선택, 확장 프로그램 포인트 조회
-- `extension/` — Manifest V3 Chrome 확장 프로그램 베타 소스
-- `solo-hunter-extension.zip` — 랜딩페이지에서 다운로드하는 설치 파일
+- `app/layout.tsx` — 메타데이터(제목, 설명, 파비콘)
+- `app/page.tsx` — 메인 페이지
+- `app/globals.css` — 반응형 디자인
+- `components/LandingApp.tsx` — 해시 기반 화면 이동(`#download`, `#resident`), 토스트, 확장 프로그램 포인트 조회
+- `components/HomeView.tsx` — 메인 화면, 제품 설명, FAQ
+- `components/DownloadView.tsx` — 설치 안내
+- `components/ResidentView.tsx` — 주민 수첩(내 포인트, 랭킹)
+- `lib/ranks.ts` — 시연용 랭킹 데이터와 계산
+- `public/` — 파비콘, 확장 프로그램 설치 파일(`solo-hunter-extension.zip`)
+- `extension/` — Manifest V3 Chrome 확장 프로그램 베타 소스(Next 빌드와 무관)
 
 ## 참고 사항
 
 - 순위표는 시연용 데이터이며 실제 사용자 통합 집계 서버는 아직 연결되지 않았습니다.
 - 포인트는 확장 프로그램에 로컬 저장됩니다.
-- 확장 프로그램의 포인트 조회 브리지는 기존 X-MAS 배포 주소에 한해 연결됩니다. 다른 도메인에 배포할 경우 `extension/manifest.json`, `extension/bridge.js`, `extension/popup.html`의 사이트 주소를 새 주소로 조정하고 ZIP 파일을 다시 생성해야 합니다.
+- 확장 프로그램의 포인트 조회 브리지는 기존 X-MAS 배포 주소에 한해 연결됩니다. 다른 도메인에 배포할 경우 `extension/manifest.json`, `extension/bridge.js`, `extension/popup.html`의 사이트 주소를 새 주소로 조정하고 `public/solo-hunter-extension.zip` 을 다시 생성해야 합니다.
 - Chrome 웹 스토어 등록 전 베타입니다. 다운로드한 ZIP을 풀고 `chrome://extensions`에서 개발자 모드로 불러올 수 있습니다.
