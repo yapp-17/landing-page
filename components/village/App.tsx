@@ -305,6 +305,8 @@ function Notebook() {
   const [message,setMessage] = useState('')
   const [count,setCount] = useState<number|null>(null)
   const [connection,setConnection] = useState('')
+  const [avatarType,setAvatarType] = useState(0)
+  const [showPicker,setShowPicker] = useState(false)
   const timer = useRef<number>(0)
   const retry = useRef<number>(0)
   const requestId = useRef(0)
@@ -327,6 +329,8 @@ function Notebook() {
       try { name = JSON.parse(stored('xmas-resident-v1', 'null'))?.nickname || '' } catch {}
     }
     setNickname(name.slice(0,18)); setSavedName(name.slice(0,18))
+    const savedAvatar = Number(stored('xmas-avatar','0'))
+    if (savedAvatar >= 0 && savedAvatar < 5) setAvatarType(savedAvatar)
     function receive(event: MessageEvent) {
       if (event.source !== window || event.origin !== location.origin ||
           event.data?.type !== 'XMAS_EXTENSION_STATS' || event.data.requestId !== requestId.current) return
@@ -354,7 +358,10 @@ function Notebook() {
     <PageTop label="RESIDENT NOTEBOOK" title="나의 주민 수첩" description="당신의 사냥 기록을 확인하고, 마을의 주민들과 순위를 비교해 보세요." />
     <section aria-label="주민 프로필" className="resident-surface resident-profile p-5 sm:p-7">
       <div className="grid gap-5 sm:grid-cols-[auto_1fr] lg:grid-cols-[auto_1fr_auto] lg:items-center">
-        <div className="resident-avatar-frame"><Avatar className="size-20 sm:size-24" posY={3} /><i className="resident-sparkle avatar-sparkle-a" aria-hidden="true"/><i className="resident-sparkle avatar-sparkle-b" aria-hidden="true"/></div>
+        <div className="relative">
+          <button type="button" aria-label="캐릭터 변경" onClick={()=>setShowPicker(!showPicker)} className="resident-avatar-frame cursor-pointer transition-transform hover:scale-105"><Avatar type={avatarType} className="size-20 sm:size-24" posY={3} /><i className="resident-sparkle avatar-sparkle-a" aria-hidden="true"/><i className="resident-sparkle avatar-sparkle-b" aria-hidden="true"/></button>
+          {showPicker && <div className="absolute top-full left-0 z-50 mt-2 flex gap-2 rounded-lg border border-[#77515e] bg-[#302129] p-3 shadow-xl">{[0,1,2,3,4].map(i=><button key={i} type="button" aria-label={`캐릭터 ${i+1}`} onClick={()=>{setAvatarType(i);store('xmas-avatar',String(i));setShowPicker(false)}} className={`size-14 overflow-hidden rounded-full border-2 transition-transform hover:scale-110 ${i===avatarType?'border-ice shadow-[0_0_8px_#ffe066]':'border-[#77515e]'}`}><Avatar type={i} className="size-14" posY={3} /></button>)}</div>}
+        </div>
         <div className="min-w-0">
           <h2 className="mb-4 flex flex-wrap items-center gap-3 text-2xl font-black break-words sm:text-3xl">{savedName || '이름 없는 주민'} <span className="resident-level font-pixel">LV. {level===null?'—':level}</span></h2>
           <form className="flex flex-wrap items-end gap-2" onSubmit={e=>{e.preventDefault(); const name=nickname.trim(); if(!name){setMessage('닉네임을 입력해 주세요.');return}; store('xmas-nickname',name);setNickname(name);setSavedName(name);setMessage('이 브라우저에 닉네임을 저장했어요.')}}>
