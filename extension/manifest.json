@@ -6,6 +6,9 @@
   "permissions": [
     "storage"
   ],
+  "host_permissions": [
+    "https://yapp17-server.fly.dev/*"
+  ],
   "action": {
     "default_popup": "popup.html"
   },

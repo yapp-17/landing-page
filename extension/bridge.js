@@ -15,15 +15,28 @@
     if (origin !== legacyOrigin && (origin !== notebookOrigin || !isNotebook())) return;
     const record = await chrome.runtime.sendMessage({type: 'XMAS_READ_STATS'});
     if (Number.isSafeInteger(record?.totalBlocked)) {
-      window.postMessage({type: 'XMAS_EXTENSION_STATS', requestId, totalBlocked: record.totalBlocked}, origin);
+      window.postMessage({type: 'XMAS_EXTENSION_STATS', requestId, ...record}, origin);
     }
   }
   window.addEventListener('message', e => {
-    if (e.source !== window || e.origin !== origin ||
-        e.data?.type !== 'XMAS_EXTENSION_STATS_REQUEST' ||
-        !Number.isSafeInteger(e.data.requestId)) return;
-    lastRequestId = e.data.requestId;
-    respond().catch(() => {});
+    if (e.source !== window || e.origin !== origin || !Number.isSafeInteger(e.data?.requestId)) return;
+    if (e.data.type === 'XMAS_EXTENSION_STATS_REQUEST') {
+      lastRequestId = e.data.requestId;
+      respond().catch(() => {});
+      return;
+    }
+    if (e.data.type === 'XMAS_EXTENSION_REGISTER_REQUEST' && isNotebook()) {
+      chrome.runtime.sendMessage({type: 'XMAS_REGISTER_USER', nickname: e.data.nickname}, result => {
+        window.postMessage({
+          type: 'XMAS_EXTENSION_REGISTER_RESULT',
+          requestId: e.data.requestId,
+          ok: Boolean(result?.ok),
+          nickname: result?.nickname,
+          error: result?.error,
+        }, origin);
+        if (result?.ok) respond().catch(() => {});
+      });
+    }
   });
   chrome.runtime.onMessage.addListener((message, sender, reply) => {
     if (sender.id !== chrome.runtime.id || message?.type !== 'XMAS_CONNECT_NOTEBOOK') return false;
@@ -34,6 +47,6 @@
     return true;
   });
   chrome.storage.onChanged.addListener(changes => {
-    if (changes.notebookOrigin || changes.totalBlocked) respond().catch(() => {});
+    if (changes.notebookOrigin || changes.totalBlocked || changes.textBlocked || changes.imageBlocked || changes.sentText || changes.sentImage || changes.token) respond().catch(() => {});
   });
 })();

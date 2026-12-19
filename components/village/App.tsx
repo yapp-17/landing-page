@@ -1,10 +1,11 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Avatar, Icon, Village } from './PixelArt'
 import useVillageSound from './useVillageSound'
 import VillageGuests from './VillageGuests'
 import PortalDemo from './PortalDemo'
+import { fetchRankings, type RankingItem } from './serverApi'
 
 const shell = 'mx-auto w-full max-w-[1280px] px-5 sm:px-9 lg:px-14'
 const pixel = 'font-pixel text-[12px] leading-loose'
@@ -22,7 +23,7 @@ const periods = ['오늘', '이번 주', '전체']
 const features = [
   { num:'01', icon:'snow', title:'눈덩이로 콘텐츠 사냥', bullets:[['','크리스마스 광고, 팝업, 검색 결과에 눈덩이를 던져보세요.'],['펑!',' 크리스마스 콘텐츠가 사라져요.']], tag:'BLOCKED', line:'크리스마스 특가 광고' },
   { num:'02', icon:'power', title:'자동·수동 사냥', bullets:[['자동 사냥:',' 콘텐츠를 알아서 차단해요.'],['수동 사냥:',' 원하는 콘텐츠에 직접 눈덩이를 던져요.']], tag:'AUTO / MANUAL', line:'사냥 모드 선택' },
-  { num:'03', icon:'trophy', title:'사냥할수록 쌓이는 XP', bullets:[['콘텐츠 1개 차단 = 10 XP!',''],['','모은 XP는 주민 수첩에서 확인해요.']], tag:'+10 XP', line:'콘텐츠 1개 차단' },
+  { num:'03', icon:'trophy', title:'사냥할수록 쌓이는 포인트', bullets:[['텍스트 +1 · 이미지 +5 포인트',''],['','모은 포인트는 주민 수첩에서 확인해요.']], tag:'+1 / +5 PT', line:'텍스트 · 이미지 차단' },
 ]
 const faq = [
   ['왜 크리스마스를 차단하는 서비스를 만들었나요?', '모두가 크리스마스를 기다리는 것은 아니니까요. X-MAS는 크리스마스를 평범한 하루로 보내고 싶은 사람들을 위해 만들어졌습니다. 누구나 자신이 원하는 방식으로 인터넷을 즐길 수 있도록요.'],
@@ -266,33 +267,37 @@ function Download() {
 }
 
 function Ranking() {
-  const [period,setPeriod] = useState(0)
-  const records = ranks(period)
-  function onTabKey(e: React.KeyboardEvent<HTMLButtonElement>, i: number) {
-    const next = e.key === 'ArrowRight' ? (i+1)%3 : e.key === 'ArrowLeft' ? (i+2)%3 : e.key === 'Home' ? 0 : e.key === 'End' ? 2 : -1
-    if (next < 0) return
-    e.preventDefault(); setPeriod(next); document.getElementById(`period-${next}`)?.focus()
-  }
+  const [records,setRecords] = useState<RankingItem[]>([])
+  const [status,setStatus] = useState('랭킹을 불러오는 중…')
+  useEffect(() => {
+    let active = true
+    fetchRankings().then(items => {
+      if (!active) return
+      setRecords(items)
+      setStatus(items.length ? '' : '아직 등록된 주민이 없습니다.')
+    }).catch(() => active && setStatus('랭킹을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.'))
+    return () => { active = false }
+  }, [])
   return <section className="resident-surface rank-panel mt-9 p-4 sm:p-7" aria-labelledby="rank-title">
     <div className="flex flex-wrap items-end justify-between gap-4">
-      <div><p className={`${pixel} resident-red`}>VILLAGE LEADERBOARD</p><h2 id="rank-title" className="mt-3 flex items-center gap-3 text-3xl font-black"><span className="rank-title-icon"><Icon name="trophy" className="size-6" /></span>마을 랭킹</h2><p className="mt-2 text-sm text-[#6c4c58]">시연용 데이터 · 내 활동 기록은 순위에 반영되지 않습니다.</p></div>
-      <div role="tablist" aria-label="랭킹 기간" className="rank-tabs flex p-1">{periods.map((p,i) => <button key={p} type="button" role="tab" id={`period-${i}`} aria-controls="scoreboard" aria-selected={period===i} tabIndex={period===i?0:-1} onKeyDown={e=>onTabKey(e,i)} onClick={()=>setPeriod(i)} className="rank-tab min-h-11 px-3 text-sm font-extrabold sm:px-5">{p}</button>)}</div>
+      <div><p className={`${pixel} resident-red`}>VILLAGE LEADERBOARD</p><h2 id="rank-title" className="mt-3 flex items-center gap-3 text-3xl font-black"><span className="rank-title-icon"><Icon name="trophy" className="size-6" /></span>마을 랭킹</h2><p className="mt-2 text-sm text-[#6c4c58]">확장 프로그램에서 적립한 전체 포인트</p></div>
     </div>
-    <div key={period} role="tabpanel" id="scoreboard" aria-labelledby={`period-${period}`} tabIndex={0} className="mt-6 focus-visible:outline-2 focus-visible:outline-ice">
+    <div role="region" aria-labelledby="rank-title" tabIndex={0} className="mt-6 focus-visible:outline-2 focus-visible:outline-ice">
+      {status && <p role="status" className="py-6 text-center text-sm font-bold text-[#6c4c58]">{status}</p>}
       <div className="rank-podium grid grid-cols-3 items-end gap-2 pt-5 sm:gap-5 sm:pt-8">
-        {([1,0,2] as const).map(i => { const r = records[i]; return <div key={i} className={`rank-stand rank-place-${i+1} min-w-0 text-center`}>
-          <span className="stand-medal font-pixel">{i+1}</span>
-          {i===0 && <><i className="resident-sparkle rank-sparkle-a" aria-hidden="true"/><i className="resident-sparkle rank-sparkle-b" aria-hidden="true"/><span className="stand-champion"><Icon name="trophy" className="size-4" /> 1위</span></>}
-          <div className="stand-avatar"><Avatar type={r.id} className={`mx-auto ${i===0?'size-16 sm:size-24':'size-12 sm:size-19'}`} /></div>
-          <p className="px-1 text-[13px] font-black break-keep sm:text-xl">{r.name}</p><p className="stand-xp mt-2 mb-4 font-mono text-sm font-black sm:text-2xl">{number(r.xp)} <span className="text-xs sm:text-sm">XP</span></p>
-          <div className="stand-base px-1 py-2.5 text-xs font-bold sm:text-sm">Lv. {r.level}<span className="hidden sm:inline"> · </span><span className="block sm:inline">{number(r.count)} 차단</span></div>
+        {[...records].slice(0,3).map((r,i) => { const place = i+1; return <div key={r.id} className={`rank-stand rank-place-${place} min-w-0 text-center`}>
+          <span className="stand-medal font-pixel">{String(r.rank).padStart(2,'0')}</span>
+          {place===1 && <><i className="resident-sparkle rank-sparkle-a" aria-hidden="true"/><i className="resident-sparkle rank-sparkle-b" aria-hidden="true"/><span className="stand-champion"><Icon name="trophy" className="size-4" /> 1위</span></>}
+          <div className="stand-avatar"><Avatar type={i} className={`mx-auto ${place===1?'size-16 sm:size-24':'size-12 sm:size-19'}`} /></div>
+          <p className="px-1 text-[13px] font-black break-keep sm:text-xl">{r.nickname}</p><p className="stand-xp mt-2 mb-4 font-mono text-sm font-black sm:text-2xl">{number(r.point)} <span className="text-xs sm:text-sm">포인트</span></p>
+          <div className="stand-base px-1 py-2.5 text-xs font-bold sm:text-sm">전체 누적 포인트</div>
         </div>})}
       </div>
       <div className="resident-rank-table mt-6 overflow-hidden">
         <table className="w-full table-fixed text-left text-sm">
-          <caption className="sr-only">{periods[period]} 마을 랭킹 4위 이하</caption>
-          <thead><tr><th className="w-[13%] px-2 py-3 sm:px-5" scope="col">순위</th><th className="w-[35%] px-1 py-3" scope="col">주민</th><th className="w-[13%] px-1 py-3" scope="col">레벨</th><th className="w-[20%] px-1 py-3 text-right" scope="col">XP</th><th className="px-2 py-3 text-right sm:px-5" scope="col">차단 수</th></tr></thead>
-          <tbody>{records.slice(3).map((r,i) => <tr key={r.id}><td className={`${pixel} px-2 py-3 resident-red sm:px-5`}>{String(i+4).padStart(2,'0')}</td><th scope="row" className="px-1 py-3 font-bold break-keep"><span className="flex items-center gap-2"><Avatar type={r.id} className="hidden size-8 shrink-0 sm:block" />{r.name}</span></th><td className="px-1 py-3">{r.level}</td><td className="resident-red px-1 py-3 text-right font-mono font-extrabold">{number(r.xp)}</td><td className="px-2 py-3 text-right sm:px-5">{number(r.count)}</td></tr>)}</tbody>
+          <caption className="sr-only">서버 전체 랭킹</caption>
+          <thead><tr><th className="w-[20%] px-2 py-3 sm:px-5" scope="col">순위</th><th className="px-1 py-3" scope="col">주민</th><th className="w-[35%] px-2 py-3 text-right sm:px-5" scope="col">포인트</th></tr></thead>
+          <tbody>{records.slice(3).map(r => <tr key={r.id}><td className={`${pixel} px-2 py-3 resident-red sm:px-5`}>{String(r.rank).padStart(2,'0')}</td><th scope="row" className="px-1 py-3 font-bold break-keep">{r.nickname}</th><td className="resident-red px-2 py-3 text-right font-mono font-extrabold sm:px-5">{number(r.point)}</td></tr>)}</tbody>
         </table>
       </div>
     </div>
@@ -304,12 +309,16 @@ function Notebook() {
   const [savedName,setSavedName] = useState('')
   const [message,setMessage] = useState('')
   const [count,setCount] = useState<number|null>(null)
+  const [point,setPoint] = useState<number|null>(null)
+  const [rank,setRank] = useState<number|null>(null)
   const [connection,setConnection] = useState('')
   const [avatarType,setAvatarType] = useState(0)
   const [showPicker,setShowPicker] = useState(false)
   const timer = useRef<number>(0)
   const retry = useRef<number>(0)
   const requestId = useRef(0)
+  const registerId = useRef(0)
+  const registerTimer = useRef<number>(0)
   // Use the real extension bridge, including the v0.2.0 protocol used by existing residents.
   const refresh = useCallback(() => {
     window.clearTimeout(timer.current)
@@ -332,12 +341,29 @@ function Notebook() {
     const savedAvatar = Number(stored('xmas-avatar','0'))
     if (savedAvatar >= 0 && savedAvatar < 5) setAvatarType(savedAvatar)
     function receive(event: MessageEvent) {
-      if (event.source !== window || event.origin !== location.origin ||
-          event.data?.type !== 'XMAS_EXTENSION_STATS' || event.data.requestId !== requestId.current) return
+      if (event.source !== window || event.origin !== location.origin) return
+      if (event.data?.type === 'XMAS_EXTENSION_REGISTER_RESULT' && event.data.requestId === registerId.current) {
+        window.clearTimeout(registerTimer.current)
+        setMessage(event.data.ok ? `서버에 ${event.data.nickname} 주민으로 등록했습니다.` : '서버 등록에 실패했습니다. 확장 프로그램 연결을 확인해 주세요.')
+        if (event.data.ok && typeof event.data.nickname === 'string') {
+          setSavedName(event.data.nickname)
+          setNickname(event.data.nickname)
+          store('xmas-nickname', event.data.nickname)
+        }
+        refresh()
+        return
+      }
+      if (event.data?.type !== 'XMAS_EXTENSION_STATS' || event.data.requestId !== requestId.current) return
       const value = event.data.totalBlocked
       if (!Number.isSafeInteger(value) || value < 0 || value > 100_000_000) return
       window.clearTimeout(timer.current); window.clearTimeout(retry.current)
-      setCount(value); setConnection('확장 프로그램이 연결되었습니다.')
+      setCount(value)
+      if (Number.isSafeInteger(event.data.point) && event.data.point >= 0) setPoint(event.data.point)
+      if (Number.isSafeInteger(event.data.rank) && event.data.rank > 0) setRank(event.data.rank)
+      if (typeof event.data.nickname === 'string' && event.data.nickname) {
+        setSavedName(event.data.nickname); setNickname(event.data.nickname); store('xmas-nickname', event.data.nickname)
+      }
+      setConnection(event.data.serverConnected ? '서버와 동기화되었습니다.' : '확장 프로그램 연결됨 · 서버 동기화 대기 중')
     }
     function visible() { if (document.visibilityState === 'visible') refresh() }
     window.addEventListener('message', receive)
@@ -348,12 +374,23 @@ function Notebook() {
       window.removeEventListener('message', receive)
       window.removeEventListener('focus', visible)
       document.removeEventListener('visibilitychange', visible)
-      window.clearTimeout(timer.current); window.clearTimeout(retry.current)
+      window.clearTimeout(timer.current); window.clearTimeout(retry.current); window.clearTimeout(registerTimer.current)
     }
   }, [refresh])
-  const xp = count===null ? null : count*10
-  const level = count===null ? null : 1+Math.floor(count/200)
-  const levelXp = count===null ? 0 : count%200*10
+  const saveNickname = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    const name = nickname.trim()
+    if (!name) { setMessage('닉네임을 입력해 주세요.'); return }
+    store('xmas-nickname', name)
+    setNickname(name); setSavedName(name); setMessage('확장 프로그램에 서버 등록을 요청하는 중…')
+    const id = ++registerId.current
+    window.postMessage({type:'XMAS_EXTENSION_REGISTER_REQUEST', requestId:id, nickname:name}, location.origin)
+    window.clearTimeout(registerTimer.current)
+    registerTimer.current = window.setTimeout(() => setMessage('확장 프로그램 팝업에서 이 주민 수첩을 연결한 뒤 다시 저장해 주세요.'), 1800)
+  }
+  const xp = point
+  const level = point===null ? null : 1+Math.floor(point/2000)
+  const levelXp = point===null ? 0 : point%2000
   return <div data-xmas-notebook className={`${shell} resident-notebook pt-6 pb-20`}>
     <PageTop label="RESIDENT NOTEBOOK" title="나의 주민 수첩" description="당신의 사냥 기록을 확인하고, 마을의 주민들과 순위를 비교해 보세요." />
     <section aria-label="주민 프로필" className="resident-surface resident-profile p-5 sm:p-7">
@@ -363,10 +400,10 @@ function Notebook() {
           {showPicker && <div className="absolute top-full left-0 z-50 mt-2 flex gap-2 rounded-lg border border-[#77515e] bg-[#302129] p-3 shadow-xl">{[0,1,2,3,4].map(i=><button key={i} type="button" aria-label={`캐릭터 ${i+1}`} onClick={()=>{setAvatarType(i);store('xmas-avatar',String(i));setShowPicker(false)}} className={`size-14 overflow-hidden rounded-full border-2 transition-transform hover:scale-110 ${i===avatarType?'border-ice shadow-[0_0_8px_#ffe066]':'border-[#77515e]'}`}><Avatar type={i} className="size-14" posY={20} /></button>)}</div>}
         </div>
         <div className="min-w-0">
-          <h2 className="mb-4 flex flex-wrap items-center gap-3 text-2xl font-black break-words sm:text-3xl">{savedName || '이름 없는 주민'} <span className="resident-level font-pixel">LV. {level===null?'—':level}</span></h2>
-          <form className="flex flex-wrap items-end gap-2" onSubmit={e=>{e.preventDefault(); const name=nickname.trim(); if(!name){setMessage('닉네임을 입력해 주세요.');return}; store('xmas-nickname',name);setNickname(name);setSavedName(name);setMessage('이 브라우저에 닉네임을 저장했어요.')}}>
+          <h2 className="mb-4 flex flex-wrap items-center gap-3 text-2xl font-black break-words sm:text-3xl">{savedName || '이름 없는 주민'} <span className="resident-level font-pixel">LV. {level===null?'—':level}</span>{rank!==null && <span className="resident-level font-pixel">RANK {rank}</span>}</h2>
+          <form className="flex flex-wrap items-end gap-2" onSubmit={saveNickname}>
             <label className="flex min-w-0 flex-1 flex-col gap-1.5 text-sm font-bold text-[#694954] sm:max-w-72">닉네임<input maxLength={18} value={nickname} onChange={e=>{setNickname(e.target.value);setMessage('')}} placeholder="닉네임 입력" className="resident-input h-11 w-full px-3" /></label>
-            <button className="resident-button resident-button-red min-h-11 px-4 text-sm font-black">저장</button>
+            <button className="resident-button resident-button-red min-h-11 px-4 text-sm font-black">서버에 저장</button>
           </form>
           <p role="status" className="mt-2 text-sm text-[#6c4c58]">{message || '다른 기기에는 동기화되지 않습니다.'}</p>
         </div>
@@ -376,16 +413,16 @@ function Notebook() {
         </div>
       </div>
       <div className="resident-level-panel mt-6">
-        <div className="flex flex-wrap items-center justify-between gap-2 text-sm font-extrabold"><span>{level===null?'레벨 진행도':`LV. ${level} → LV. ${level+1}`}</span><span className="resident-red">{level===null?'연결 후 확인':`다음 레벨까지 ${number(2000-levelXp)} XP`}</span></div>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm font-extrabold"><span>{level===null?'레벨 진행도':`LV. ${level} → LV. ${level+1}`}</span><span className="resident-red">{level===null?'연결 후 확인':`다음 레벨까지 ${number(2000-levelXp)} 포인트`}</span></div>
         <div className="resident-meter mt-3" role={level===null?undefined:'progressbar'} aria-label={level===null?undefined:'다음 레벨 진행도'} aria-valuemin={level===null?undefined:0} aria-valuemax={level===null?undefined:2000} aria-valuenow={level===null?undefined:levelXp}><span style={{width:`${levelXp/20}%`}} /></div>
-        <p className="mt-2 text-right font-mono text-xs font-bold text-[#694954]">{level===null?'— / 2,000 XP':`${number(levelXp)} / 2,000 XP`}</p>
+        <p className="mt-2 text-right font-mono text-xs font-bold text-[#694954]">{level===null?'— / 2,000 포인트':`${number(levelXp)} / 2,000 포인트`}</p>
       </div>
       {connection && <p role="status" className="mt-4 border-t border-[#e4cbd0] pt-3 text-sm text-[#6c4c58]">{connection}</p>}
     </section>
     <section aria-labelledby="personal-record" className="mt-9">
       <h2 id="personal-record" className="mb-4 flex items-center gap-3 text-2xl font-black text-snow"><Icon name="snow" className="size-6 text-ice" /> 내 사냥 기록</h2>
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="resident-surface record-card record-xp"><div className="record-icon"><Icon name="trophy" className="size-8" /></div><div className="min-w-0 flex-1"><p className="text-sm font-extrabold sm:text-base">누적 포인트</p><p key={xp??'none'} className="record-value font-pixel">{xp===null?'—':number(xp)} <small>XP</small></p><p className="mt-2 text-sm font-bold text-[#76533b]">차단 1회당 +10 XP</p></div><i className="resident-sparkle record-sparkle" aria-hidden="true"/></div>
+        <div className="resident-surface record-card record-xp"><div className="record-icon"><Icon name="trophy" className="size-8" /></div><div className="min-w-0 flex-1"><p className="text-sm font-extrabold sm:text-base">누적 포인트</p><p key={xp??'none'} className="record-value font-pixel">{xp===null?'—':number(xp)} <small>점</small></p><p className="mt-2 text-sm font-bold text-[#76533b]">텍스트 +1 · 이미지 +5 포인트</p></div><i className="resident-sparkle record-sparkle" aria-hidden="true"/></div>
         <div className="resident-surface record-card record-blocks"><div className="record-icon"><Icon name="snow" className="size-8" /></div><div className="min-w-0 flex-1"><p className="text-sm font-extrabold sm:text-base">차단한 콘텐츠 수</p><p key={count??'none'} className="record-value font-pixel">{count===null?'—':number(count)} <small>개</small></p><p className="mt-2 text-sm font-bold text-[#6c4c58]">나의 누적 사냥 기록</p></div><i className="resident-sparkle record-sparkle" aria-hidden="true"/></div>
       </div>
       {count===null && <div className="resident-connect-guide mt-4 flex flex-wrap items-center justify-between gap-3 p-4 sm:px-5"><div><p className="font-extrabold">확장 프로그램을 연결하면 기록이 열립니다.</p><p className="mt-1 max-w-2xl text-sm leading-relaxed text-[#6c4c58]">Chrome 도구 모음의 X-MAS 팝업에서 ‘이 탭의 주민 수첩 연결’을 누르세요.</p></div><a href="#download" className="resident-button inline-flex min-h-10 items-center gap-2 px-4 text-sm font-extrabold">설치 안내 <Icon name="arrow" className="size-4" /></a></div>}

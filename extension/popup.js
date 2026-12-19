@@ -12,8 +12,10 @@ function stats() {
   chrome.runtime.sendMessage({type:'XMAS_READ_STATS'}, record => {
     if (chrome.runtime.lastError || !Number.isSafeInteger(record?.totalBlocked)) return;
     const n = record.totalBlocked;
-    count.textContent = n.toLocaleString('ko-KR')+'개 차단';
-    xp.textContent = (n*10).toLocaleString('ko-KR')+' XP';
+    const points = Number.isSafeInteger(record.point) ? record.point : record.textBlocked + record.imageBlocked * 5;
+    count.textContent = `${n.toLocaleString('ko-KR')}개 차단 · 텍스트 ${record.textBlocked} / 이미지 ${record.imageBlocked}`;
+    xp.textContent = `${points.toLocaleString('ko-KR')} 포인트`;
+    if (record.serverConnected) status.textContent = `${record.nickname} · ${record.rank}위 · 서버 동기화 완료`;
   });
 }
 function updateDashboard() {

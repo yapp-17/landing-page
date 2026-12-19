@@ -10,7 +10,7 @@ function feedback(el){
 }
 function scan(){
  if(!enabled||!document.body||location.origin==='https://solo-hunter-kr.basicarmadillo8.chatgpt.site'||document.querySelector('[data-xmas-site]'))return;
- let newlyBlocked=0;
+ let newlyText=0,newlyImage=0;
  const candidates=document.querySelectorAll('article,[role="dialog"],[role="alertdialog"],[class*="banner" i],[class*="popup" i],[class*="advert" i],li,h2,h3,h4,a');
  for(const el of candidates){
   if(changed.has(el)||el.closest('[data-solo-overlay],[data-solo-hidden],header,nav,footer,form')||el.querySelector('input,textarea,select')||el.children.length>35)continue;
@@ -21,9 +21,9 @@ function scan(){
   if(target===document.body||changed.has(target)||target.closest('[data-solo-hidden]'))continue;
   if(target.querySelector('input,textarea,select'))continue;
   changed.set(target,{display:target.style.getPropertyValue('display'),priority:target.style.getPropertyPriority('display')});
-  target.setAttribute('data-solo-hidden','1');target.style.setProperty('display','none','important');if(!counted.has(target)){counted.add(target);count++;newlyBlocked++;feedback(target);}
+  target.setAttribute('data-solo-hidden','1');target.style.setProperty('display','none','important');if(!counted.has(target)){counted.add(target);count++;if(target.querySelector('img,picture,video,canvas'))newlyImage++;else newlyText++;feedback(target);}
  }
- if(newlyBlocked>0) chrome.runtime.sendMessage({type:'XMAS_ADD_BLOCKS',count:newlyBlocked},()=>{void chrome.runtime.lastError});
+ if(newlyText+newlyImage>0) chrome.runtime.sendMessage({type:'XMAS_ADD_BLOCKS',text:newlyText,image:newlyImage},()=>{void chrome.runtime.lastError});
 }
 function setEnabled(on){enabled=!!on;observer?.disconnect();clearTimeout(timer);if(enabled){scan();observer=new MutationObserver(()=>{clearTimeout(timer);timer=setTimeout(scan,250)});observer.observe(document.body,{childList:true,subtree:true,characterData:true})}else{for(const [el,old] of changed){el.removeAttribute('data-solo-hidden');if(old.display)el.style.setProperty('display',old.display,old.priority);else el.style.removeProperty('display')}changed.clear();badge?.remove();badge=null}}
 chrome.storage.local.get({enabled:false},r=>setEnabled(r.enabled));
