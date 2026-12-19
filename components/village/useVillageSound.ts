@@ -15,35 +15,11 @@ function villagePlayer() {
   const bgm = new Audio('/Tines_of_December.mp3')
   bgm.loop = true
   bgm.preload = 'auto'
-  bgm.defaultPlaybackRate = .84
-  bgm.playbackRate = .84
-  bgm.preservesPitch = true
-  bgm.volume = .32
+  bgm.volume = .36
   bgm.hidden = true
   bgm.setAttribute('aria-hidden','true')
   document.body.appendChild(bgm)
   const ctx = window.AudioContext ? new AudioContext() : null
-  if (ctx) {
-    // Keep the original MP3 intact. Smooth sharp upper notes and level peaks
-    // in real time, then set the background track's listening volume.
-    const smooth = ctx.createBiquadFilter()
-    smooth.type = 'highshelf'
-    smooth.frequency.value = 4000
-    smooth.gain.value = -3.5
-    const compressor = ctx.createDynamicsCompressor()
-    compressor.threshold.value = -24
-    compressor.knee.value = 20
-    compressor.ratio.value = 4
-    compressor.attack.value = .008
-    compressor.release.value = .42
-    const musicVolume = ctx.createGain()
-    musicVolume.gain.value = .4
-    smooth.connect(compressor).connect(musicVolume).connect(ctx.destination)
-    try {
-      ctx.createMediaElementSource(bgm).connect(smooth)
-      bgm.volume = 1
-    } catch { /* direct media playback remains available as a fallback */ }
-  }
 
   function note(key:number, at:number, length:number, volume:number, wave:OscillatorType) {
     if (!ctx || ctx.state === 'closed') return
