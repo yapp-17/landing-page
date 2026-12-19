@@ -89,10 +89,10 @@ export function Village({ gate = false, panoramic = false }: { gate?: boolean; p
   </svg>
 }
 
-const charPositions = [0, 25, 50, 75, 100]
+const charPositions = [1, 26, 50, 74, 99]
 export function Avatar({ type = 0, className = 'size-11', posY = 10 }: { type?: number; className?: string; posY?: number }) {
   const idx = type % 5
-  return <div aria-hidden="true" className={`${className} inline-block shrink-0 rounded-full`} style={{backgroundImage:'url(/assets/characters.webp)',backgroundSize:'500%',backgroundPosition:`${charPositions[idx]}% ${posY}%`,backgroundRepeat:'no-repeat'}} />
+  return <div aria-hidden="true" className={`${className} inline-block shrink-0 rounded-full`} style={{backgroundImage:'url(/assets/characters.webp)',backgroundSize:'550%',backgroundPosition:`${charPositions[idx]}% ${posY}%`,backgroundRepeat:'no-repeat'}} />
 }
 
 export function Icon({ name, className = 'size-5' }: {name: string; className?: string}) {
