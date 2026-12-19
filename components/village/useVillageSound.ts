@@ -1,18 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 
-// Eight eighth-notes per bar. Zero leaves room for the previous bell to decay.
-const chords = [
-  [38, 57, 62, 66, 69], [33, 57, 61, 64, 71],
-  [35, 54, 59, 62, 69], [31, 55, 59, 62, 66],
-  [40, 55, 59, 62, 66], [35, 54, 59, 62, 66],
-  [31, 55, 59, 62, 69], [33, 57, 62, 64, 71],
-]
-const melody = [
-  [78,0,81,0,76,0,74,0], [73,0,0,0,71,73,76,0],
-  [74,0,78,0,81,0,83,0], [78,0,0,0,74,0,0,0],
-  [71,0,74,76,0,0,78,0], [74,0,0,0,71,0,69,0],
-  [67,0,71,0,74,0,76,0], [73,0,0,0,0,0,0,0],
-]
+// The village BGM is the audio supplied in yapp-17/bgm.
 const cues = {
   enter: [62,69,74,78,81],
   download: [74,78,81,86],
@@ -24,11 +12,17 @@ const cues = {
 type Cue = keyof typeof cues
 
 function villagePlayer() {
-  const ctx = new AudioContext()
-  const eighth = 60 / 88 / 2
-  let step = 0
-  let next = ctx.currentTime + .45
+  const bgm = new Audio('/Tines_of_December.mp3')
+  bgm.loop = true
+  bgm.preload = 'auto'
+  bgm.volume = .36
+  bgm.hidden = true
+  bgm.setAttribute('aria-hidden','true')
+  document.body.appendChild(bgm)
+  const ctx = window.AudioContext ? new AudioContext() : null
+
   function note(key:number, at:number, length:number, volume:number, wave:OscillatorType) {
+    if (!ctx || ctx.state === 'closed') return
     const source = ctx.createOscillator()
     const envelope = ctx.createGain()
     source.type = wave
@@ -40,37 +34,32 @@ function villagePlayer() {
     source.start(at)
     source.stop(at+length)
   }
-  function schedule() {
-    if (ctx.state !== 'running') return
-    next = Math.max(next,ctx.currentTime)
-    while (next < ctx.currentTime + .24) {
-      const bar = Math.floor(step/8)
-      const beat = step%8
-      const chord = chords[bar%8]
-      const lead = melody[bar%8][beat]
-      if (beat === 0 || beat === 4) note(chord[0],next,1.8,.052,'triangle')
-      note(chord[[1,2,3,4,3,2,4,2][beat]],next,.55,.009,'square')
-      if (lead) {
-        note(lead,next,1.35,.055,'sine')
-        note(lead+12,next,.38,.012,'triangle')
-        note(lead,next+eighth*1.5,.8,.012,'sine')
-      }
-      if (bar >= 8 && beat%2) note(chord[beat%4]+12,next,.45,.014,'triangle')
-      next += eighth
-      step = (step+1)%128
-    }
-  }
-  const timer = window.setInterval(schedule,100)
+
   return {
-    ctx,
+    resume() {
+      if (document.hidden) return
+      if (bgm.paused) void bgm.play().catch(()=>{ /* retry on the next user interaction */ })
+      if (ctx && ctx.state === 'suspended') void ctx.resume().catch(()=>{})
+    },
+    pause() {
+      bgm.pause()
+      if (ctx?.state === 'running') void ctx.suspend().catch(()=>{})
+    },
     play(cue:Cue) {
+      if (!ctx || ctx.state === 'closed') return
       cues[cue].forEach((key,i) => {
         const at = ctx.currentTime + i*.067
         note(key,at,.16,cue==='hover'?.018:.065,'triangle')
         note(key+12,at,.09,cue==='hover'?.003:.009,'square')
       })
     },
-    stop() { clearInterval(timer); void ctx.close() },
+    stop() {
+      bgm.pause()
+      bgm.removeAttribute('src')
+      bgm.load()
+      bgm.remove()
+      if (ctx && ctx.state !== 'closed') void ctx.close().catch(()=>{})
+    },
   }
 }
 
@@ -81,9 +70,8 @@ export default function useVillageSound() {
     try { setEnabled(localStorage.getItem('xmas-audio') !== 'off') } catch {}
   }, [])
   function start(cue:Cue) {
-    if (!window.AudioContext) return
     const audio = player.current ??= villagePlayer()
-    if (audio.ctx.state !== 'running') void audio.ctx.resume()
+    audio.resume()
     audio.play(cue)
   }
   function toggle() {
@@ -96,8 +84,8 @@ export default function useVillageSound() {
   }
   useEffect(() => {
     function visibility() {
-      const ctx = player.current?.ctx
-      if (ctx) void (document.hidden ? ctx.suspend() : ctx.resume())
+      if (document.hidden) player.current?.pause()
+      else player.current?.resume()
     }
     document.addEventListener('visibilitychange',visibility)
     return () => {
