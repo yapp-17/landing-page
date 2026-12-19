@@ -306,6 +306,7 @@ function Ranking() {
 
 function Notebook() {
   const [nickname,setNickname] = useState('')
+  const [registered,setRegistered] = useState(false)
   const [savedName,setSavedName] = useState('')
   const [message,setMessage] = useState('')
   const [count,setCount] = useState<number|null>(null)
@@ -338,7 +339,8 @@ function Notebook() {
     if (!name) {
       try { name = JSON.parse(stored('xmas-resident-v1', 'null'))?.nickname || '' } catch {}
     }
-    setNickname(name.slice(0,18)); setSavedName(name.slice(0,18))
+    setNickname(name.slice(0,18)); setSavedName(name)
+    setRegistered(Boolean(name) && stored('xmas-registered-name') === name)
     const savedAvatar = Number(stored('xmas-avatar','0'))
     if (savedAvatar >= 0 && savedAvatar < 5) setAvatarType(savedAvatar)
     function receive(event: MessageEvent) {
@@ -347,6 +349,7 @@ function Notebook() {
         window.clearTimeout(registerTimer.current)
         setMessage(event.data.ok ? `서버에 ${event.data.nickname} 주민으로 등록했습니다.` : '서버 등록에 실패했습니다. 확장 프로그램 연결을 확인해 주세요.')
         if (event.data.ok && typeof event.data.nickname === 'string') {
+          setRegistered(true); store('xmas-registered-name', event.data.nickname)
           setSavedName(event.data.nickname)
           setNickname(event.data.nickname)
           store('xmas-nickname', event.data.nickname)
@@ -365,6 +368,11 @@ function Notebook() {
       setRank(Number.isSafeInteger(event.data.rank) && event.data.rank > 0 ? event.data.rank : null)
       if (typeof event.data.nickname === 'string' && event.data.nickname) {
         setSavedName(event.data.nickname); setNickname(event.data.nickname); store('xmas-nickname', event.data.nickname)
+      }
+      if (event.data.serverConnected && event.data.nickname) {
+        setRegistered(true); store('xmas-registered-name', event.data.nickname)
+      } else if (event.data.serverConnected === false && !event.data.nickname) {
+        setRegistered(false); store('xmas-registered-name', '')
       }
       setConnection(event.data.serverConnected ? '서버와 동기화되었습니다.' : (event.data.nickname ? '서버 동기화 대기 중' : '닉네임을 저장하면 차단 기록이 랭킹에 반영됩니다.'))
     }
@@ -404,11 +412,13 @@ function Notebook() {
         </div>
         <div className="min-w-0">
           <h2 className="mb-4 flex flex-wrap items-center gap-3 text-2xl font-black break-words sm:text-3xl">{savedName || '이름 없는 주민'} <span className="resident-level font-pixel">LV. {level===null?'—':level}</span>{rank!==null && <span className="resident-level font-pixel">RANK {rank}</span>}</h2>
+          {!registered && <>
           <form className="flex flex-wrap items-end gap-2" onSubmit={saveNickname}>
             <label className="flex min-w-0 flex-1 flex-col gap-1.5 text-sm font-bold text-[#694954] sm:max-w-72">닉네임<input maxLength={18} value={nickname} onChange={e=>{setNickname(e.target.value);setMessage('')}} placeholder="닉네임 입력" className="resident-input h-11 w-full px-3" /></label>
             <button className="resident-button resident-button-red min-h-11 px-4 text-sm font-black">서버에 저장</button>
           </form>
           <p role="status" className="mt-2 text-sm text-[#6c4c58]">{message || '다른 기기에는 동기화되지 않습니다.'}</p>
+          </>}
         </div>
         <div className="resident-connection sm:col-span-2 lg:col-span-1 lg:text-right">
           <p className={`resident-status mb-3 flex items-center gap-2 text-sm font-bold lg:justify-end ${count===null?'resident-status-off':'resident-status-on'}`}><span className="size-2 bg-current" />{count===null?(connection.includes('확인하는 중')?'연결 확인 중':'확장 프로그램 미연결'):'확장 프로그램 연결됨'}</p>
