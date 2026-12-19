@@ -19,9 +19,9 @@ const totals = [
 ]
 const periods = ['오늘', '이번 주', '전체']
 const features = [
-  { num:'01', icon:'shield', title:'팝업 및 광고 차단', text:'화면을 가득 채우는 크리스마스 팝업과 광고를 조용히 숨깁니다.', tag:'BLOCKED', line:'크리스마스 특가 광고' },
-  { num:'02', icon:'search', title:'검색 결과 필터링', text:'크리스마스 관련 검색 결과를 가려, 찾고 싶은 정보에 집중할 수 있어요.', tag:'FILTERED', line:'크리스마스 추천 결과' },
-  { num:'03', icon:'snow', title:'눈덩이 사냥', text:'콘텐츠를 차단할 때마다 눈덩이를 모으고, 10 XP를 획득하세요.', tag:'+10 XP', line:'눈덩이 사냥 성공' },
+  { num:'01', icon:'snow', title:'눈덩이로 콘텐츠 사냥', text:'크리스마스 광고, 팝업, 검색 결과에 눈덩이를 던져 화면에서 없애는 사냥 콘셉트입니다. 단순한 차단을 게임처럼 즐겨 보세요.', tag:'BLOCKED', line:'크리스마스 특가 광고' },
+  { num:'02', icon:'power', title:'자동·수동 사냥', text:'자동 사냥은 크리스마스 콘텐츠를 감지해 알아서 숨깁니다. 수동 사냥은 원하는 콘텐츠에 직접 눈덩이를 던지는 방식으로 준비 중입니다.', tag:'AUTO / MANUAL', line:'사냥 모드 선택' },
+  { num:'03', icon:'trophy', title:'사냥할수록 쌓이는 XP', text:'콘텐츠를 하나 차단할 때마다 10 XP를 획득합니다. 누적 XP와 차단 횟수는 내 주민 수첩에서 확인할 수 있어요.', tag:'+10 XP', line:'콘텐츠 1개 차단' },
 ]
 const faq = [
   ['왜 크리스마스를 차단하는 서비스를 만들었나요?', '모두가 크리스마스를 기다리는 것은 아니니까요. X-MAS는 크리스마스를 평범한 하루로 보내고 싶은 사람들을 위해 만들어졌습니다. 누구나 자신이 원하는 방식으로 인터넷을 즐길 수 있도록요.'],
@@ -139,11 +139,14 @@ function BrowserDemo({ item }: {item: typeof features[number]}) {
     <div className="flex h-8 items-center gap-1.5 border-b border-stroke bg-[#2e2029] px-3" aria-hidden="true">{['#ff6676','#f4c756','#d5bec4'].map(c => <span key={c} className="size-1.5" style={{backgroundColor:c}} />)}<span className="ml-2 h-2 w-20 bg-[#49353e]" /></div>
     <div className="px-3 py-4">
       <div className="mb-2 h-1.5 w-1/3 bg-[#49343d]" aria-hidden="true" />
-      <div className="demo-line relative flex flex-wrap items-center justify-between gap-1 border border-dashed border-[#70505d] px-2 py-2 text-sm text-muted">
-        <span className={item.num !== '03' ? 'line-through' : ''}>{item.line}</span>
-        {item.num==='03' && <i aria-hidden="true" className="snowball" />}
+      {item.num==='02' ? <div className="grid grid-cols-2 gap-2 text-center text-sm font-bold">
+        <div className="border border-[#b28d45] bg-[#ffe76a] px-2 py-2 text-[#291821]">자동 사냥 <span className="block font-mono text-xs">AUTO</span></div>
+        <div className="border border-[#70505d] bg-[#302129] px-2 py-2 text-[#f4e6e8]">수동 사냥 <span className="block font-mono text-xs text-[#d1b4bf]">MANUAL</span></div>
+      </div> : <div className="demo-line relative flex min-h-12 flex-wrap items-center justify-between gap-1 border border-dashed border-[#70505d] px-2 py-2 text-sm text-muted">
+        <span>{item.line}</span>
+        {item.num==='01' && <i aria-hidden="true" className="snowball" />}
         <span className={`font-mono text-xs font-bold ${item.num==='03'?'text-mint':'text-[#ff8b9a]'}`}>{item.tag}</span>
-      </div>
+      </div>}
     </div>
   </div>
 }
@@ -192,6 +195,7 @@ function Landing({hover}: {hover:()=>void}) {
             <BrowserDemo item={f} />
           </article>)}
         </div>
+        <p className="mt-5 text-center text-sm leading-relaxed text-muted break-keep">현재 다운로드용 베타는 자동 차단과 XP 적립을 지원합니다. 눈덩이 충돌 연출과 수동 사냥은 준비 중입니다.</p>
       </div>
     </section>
     <section id="faq" className="mx-auto grid max-w-3xl gap-7 px-5 pt-12 pb-20 text-center">

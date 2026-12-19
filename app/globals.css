@@ -112,13 +112,9 @@
   .game-action::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg,transparent 40%,#fff6,transparent 60%); transform: translateX(-110%); }
   .game-action:hover::after { animation: sweep .6s; }
   .demo-line span:last-child { animation: reward 4.6s infinite; }
-  [data-demo]:not([data-demo='03']) .demo-line::after {
-    content: ''; position: absolute; inset: 0; border-bottom: 2px solid #ffe76a;
-    background: linear-gradient(transparent,#ffe76a40); animation: scan-content 4.6s infinite;
-  }
-  [data-demo]:not([data-demo='03']) .demo-line span:first-child { animation: hide-result 4.6s infinite; }
+  [data-demo='01'] .demo-line span:first-child { animation: hide-result 4.6s infinite; }
   .snowball {
-    position: absolute; right: 12px; width: 12px; height: 12px; background: #fffaf7;
+    position: absolute; right: 48%; width: 12px; height: 12px; background: #fffaf7;
     box-shadow: 0 0 0 2px #c5a7ae, 0 0 13px #ffe76a; animation: hunt 4.6s infinite;
   }
   article:not(.arrived) .demo-line :is(span,i), article:not(.arrived) .demo-line::after { animation-play-state: paused; }
