@@ -19,9 +19,9 @@ const totals = [
 ]
 const periods = ['오늘', '이번 주', '전체']
 const features = [
-  { num:'01', icon:'snow', title:'눈덩이로 콘텐츠 사냥', text:'크리스마스 광고, 팝업, 검색 결과에 눈덩이를 던져 화면에서 없애는 사냥 콘셉트입니다. 단순한 차단을 게임처럼 즐겨 보세요.', tag:'BLOCKED', line:'크리스마스 특가 광고' },
-  { num:'02', icon:'power', title:'자동·수동 사냥', text:'자동 사냥은 크리스마스 콘텐츠를 감지해 알아서 숨깁니다. 수동 사냥은 원하는 콘텐츠에 직접 눈덩이를 던지는 방식으로 준비 중입니다.', tag:'AUTO / MANUAL', line:'사냥 모드 선택' },
-  { num:'03', icon:'trophy', title:'사냥할수록 쌓이는 XP', text:'콘텐츠를 하나 차단할 때마다 10 XP를 획득합니다. 누적 XP와 차단 횟수는 내 주민 수첩에서 확인할 수 있어요.', tag:'+10 XP', line:'콘텐츠 1개 차단' },
+  { num:'01', icon:'snow', title:'눈덩이로 콘텐츠 사냥', bullets:[['','크리스마스 광고, 팝업, 검색 결과에 눈덩이를 던져보세요.'],['펑!',' 크리스마스 콘텐츠가 사라져요.']], tag:'BLOCKED', line:'크리스마스 특가 광고' },
+  { num:'02', icon:'power', title:'자동·수동 사냥', bullets:[['자동 사냥:',' 콘텐츠를 알아서 차단해요.'],['수동 사냥:',' 원하는 콘텐츠에 직접 눈덩이를 던져요.']], tag:'AUTO / MANUAL', line:'사냥 모드 선택' },
+  { num:'03', icon:'trophy', title:'사냥할수록 쌓이는 XP', bullets:[['콘텐츠 1개 차단 = 10 XP!',''],['','모은 XP는 주민 수첩에서 확인해요.']], tag:'+10 XP', line:'콘텐츠 1개 차단' },
 ]
 const faq = [
   ['왜 크리스마스를 차단하는 서비스를 만들었나요?', '모두가 크리스마스를 기다리는 것은 아니니까요. X-MAS는 크리스마스를 평범한 하루로 보내고 싶은 사람들을 위해 만들어졌습니다. 누구나 자신이 원하는 방식으로 인터넷을 즐길 수 있도록요.'],
@@ -191,7 +191,9 @@ function Landing({hover}: {hover:()=>void}) {
               <span className={`${pixel} text-[#a42b43]`}>{f.num}</span>
             </div>
             <h3 className="text-[25px] leading-tight font-black tracking-[-.035em] break-keep sm:text-[28px]">{f.title}</h3>
-            <p className="mt-3 mb-6 flex-1 text-[18px] leading-[1.65] font-medium break-keep text-[#53414a] sm:text-[20px]">{f.text}</p>
+            <ul className="mt-4 mb-6 flex-1 space-y-3 text-[18px] leading-[1.55] font-medium break-keep text-[#53414a] sm:text-[19px]">
+              {f.bullets.map(([lead, copy], i) => <li key={i} className="flex items-start gap-2.5"><span aria-hidden="true" className="mt-[.58em] size-1.5 shrink-0 bg-[#b13148]"/><span>{lead && <strong className="font-extrabold text-[#9e2941]">{lead}</strong>}{copy}</span></li>)}
+            </ul>
             <BrowserDemo item={f} />
           </article>)}
         </div>
