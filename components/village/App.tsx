@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Avatar, Icon, Village } from './PixelArt'
 import useVillageSound from './useVillageSound'
 import VillageGuests from './VillageGuests'
+import PortalDemo from './PortalDemo'
 
 const shell = 'mx-auto w-full max-w-[1280px] px-5 sm:px-9 lg:px-14'
 const pixel = 'font-pixel text-[12px] leading-loose'
@@ -28,12 +29,6 @@ const faq = [
   ['일반적인 광고 차단 프로그램과 무엇이 다른가요?', '기존 광고 차단 프로그램이 광고 자체를 제거한다면, X-MAS는 사용자가 보고 싶지 않은 주제의 콘텐츠를 선택적으로 차단합니다. 광고뿐 아니라 검색 결과와 일반 웹 콘텐츠도 차단 대상이 될 수 있습니다.'],
   ['콘텐츠를 차단하는 데 왜 눈덩이와 랭킹이 필요한가요?', '불편한 콘텐츠를 마주하는 순간을 게임처럼 즐길 수 있도록 설계했습니다. 크리스마스 콘텐츠에 눈덩이를 던지고, XP를 모으며, 마을의 다른 주민들과 경쟁하는 새로운 브라우징 경험을 제공합니다.'],
   ['크리스마스가 지나면 사용할 수 없는 서비스인가요?', '아닙니다. 크리스마스는 X-MAS의 첫 번째 테마입니다. 향후 커플 콘텐츠, 시험기간의 방해 요소, 영화 스포일러, 충동구매를 유발하는 콘텐츠 등 다양한 주제로 확장할 수 있습니다.'],
-]
-const steps = [
-  ['download','확장 프로그램 다운로드','ZIP을 내려받은 뒤 압축을 풀어 주세요.'],
-  ['browser','확장 프로그램 관리','Chrome 주소창에 chrome://extensions 를 입력하세요.'],
-  ['folder','압축 해제된 확장 프로그램 로드','개발자 모드를 켜고, 압축을 푼 X-MAS 폴더를 선택하세요.'],
-  ['power','사냥 모드 켜기','Chrome 도구 모음의 X-MAS 팝업에서 사냥 모드를 켜세요.'],
 ]
 const ranks = (period: number) => totals[period].map((xp, id) => ({ id, name:names[id], xp, level: 1+Math.floor(totals[2][id]/2000), count:xp/10 })).sort((a,b) => b.xp-a.xp)
 const medals = ['#ffe76a', '#e1dfe3', '#ff9e83']
@@ -249,11 +244,6 @@ function PageTop({ label, title, description }: {label:string; title:string; des
 
 function Download() {
   const [downloaded, setDownloaded] = useState(false)
-  const [copied,setCopied] = useState('')
-  async function copyAddress() {
-    try { await navigator.clipboard.writeText('chrome://extensions'); setCopied('Chrome 관리 주소를 복사했어요.') }
-    catch { setCopied('주소창에 chrome://extensions 를 직접 입력해 주세요.') }
-  }
   return <div className={`${shell} pt-6 pb-20`}>
     <PageTop label="RESIDENT OFFICE / 01" title="X-MAS 마을 입주하기" description="확장 프로그램을 설치하면, 크리스마스가 없는 마을의 주민이 됩니다." />
     <div className="grid overflow-hidden border border-stroke bg-panel md:grid-cols-[.84fr_1.16fr]">
@@ -265,20 +255,13 @@ function Download() {
           <a className={primary} href="/solo-hunter-extension.zip" download="X-MAS-extension.zip" onClick={() => setDownloaded(true)}><Icon name="download" /> 확장 프로그램 다운로드</a>
           <a href="#notebook" className={secondary}><Icon name="user" /> 설치 완료 · 주민 수첩으로</a>
         </div>
-        <p role="status" className="mt-4 text-[15px] text-[#59464e]">{downloaded ? 'ZIP 다운로드를 요청했어요. 아래 설치 단계를 따라 진행해 주세요.' : 'Chrome 데스크톱 · 베타 0.3.0 · ZIP'}</p>
+        <p role="status" className="mt-4 text-[15px] text-[#59464e]">{downloaded ? 'ZIP 다운로드를 요청했어요.' : 'Chrome 데스크톱 · 베타 0.3.0 · ZIP'}</p>
       </div>
       <div className="relative min-h-[285px] border-t border-stroke md:border-t-0 md:border-l">
         <div className="absolute inset-0"><Village gate /></div>
-        <div className="absolute inset-x-0 top-0 bg-[linear-gradient(#151014ee,transparent)] p-4 sm:p-5"><div className="max-w-72"><BrowserDemo item={features[0]} /></div></div>
       </div>
     </div>
-    <section className="mt-13">
-      <p className={`${pixel} text-ice`}>INSTALL GUIDE</p><h2 className="mt-3 text-3xl font-extrabold">입주 절차</h2>
-      <ol className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {steps.map(([icon,title,text],i) => <li key={title} className="install-step p-5"><div className="mb-4 flex items-center justify-between text-[#a42b43]"><span className="grid size-10 place-items-center border border-[#b66a75] bg-[#ffe76a] text-[#6a2535]"><Icon name={icon} className="size-5" /></span><span className={pixel}>0{i+1}</span></div><h3 className="text-[19px] leading-tight font-extrabold break-keep">{title}</h3><p className="mt-3 text-[16px] leading-[1.65] break-words text-[#59464e]">{text}</p>{i===1 && <button onClick={copyAddress} className="min-h-11 text-[15px] font-bold text-[#a42b43] hover:underline">관리 주소 복사</button>}</li>)}
-      </ol>
-      <p role="status" className="mt-3 text-sm text-mint">{copied}</p>
-    </section>
+    <PortalDemo />
   </div>
 }
 
