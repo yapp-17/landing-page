@@ -327,3 +327,31 @@
   .village-actions { grid-template-columns: minmax(0, 254px); gap: 10px; margin-top: 22px; }
   .pixel-key > span { min-height: 50px; font-size: 16px; }
 }
+
+/* Bright relief between the night village and the help section. */
+.hero-description {
+  text-shadow: 0 2px 5px #150b11, 0 0 14px #150b11;
+  letter-spacing: -.02em;
+}
+.feature-section {
+  background: #f8f1f0;
+  color: #291821;
+  border-top: 3px solid #ff5267;
+  border-bottom: 3px solid #ff5267;
+  scroll-margin-top: 16px;
+}
+.feature-section .feature-card {
+  border-top: 4px solid #ba3a50;
+  box-shadow: 4px 4px 0 #d9bbc2;
+}
+.feature-section .feature-card:hover {
+  border-color: #a42b43;
+  box-shadow: 4px 4px 0 #b94b61;
+}
+.feature-section .demo-line {
+  font-size: 16px;
+  color: #eee1e5;
+}
+.feature-section .demo-line span:last-child {
+  font-size: 13px;
+}

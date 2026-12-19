@@ -156,7 +156,7 @@ function Landing({hover}: {hover:()=>void}) {
       <div className={`${shell} hero-copy flex flex-col items-center justify-center text-center`}>
         <div className="mb-4 inline-flex max-w-full items-center gap-2 text-berry"><span aria-hidden="true" className="size-1.5 shrink-0 bg-berry shadow-[0_0_6px_#ff5267] " /><span className="font-pixel text-[10px] leading-relaxed sm:text-xs">404 CHRISTMAS NOT FOUND</span></div>
         <h1 id="hero" className="text-[clamp(1.6rem,8.35vw,5rem)] leading-[1.07] font-black tracking-[-.065em]">우리 마을에는<br/><span className="hero-red"><span className="christmas-word">크리스마스</span>가 없습니다.</span></h1>
-        <p className="mt-4 text-base leading-[1.45] text-[#f9ecee] sm:text-[19px]">크리스마스 콘텐츠를 차단하고,<br/>평범한 12월 25일을 되찾으세요.</p>
+        <p className="hero-description mt-5 text-[18px] leading-[1.55] font-semibold text-snow sm:text-[23px]">크리스마스 콘텐츠를 차단하고,<br/>평범한 12월 25일을 되찾으세요.</p>
         <div className="village-actions">
           <a href="#download" className="pixel-key" onMouseEnter={hover}>
             <span>
@@ -175,15 +175,23 @@ function Landing({hover}: {hover:()=>void}) {
       </div>
     </section>
     <Today />
-    <section id="features" className={`${shell} pt-20 pb-12 text-center sm:pt-24`}>
-      <p className={`${pixel} text-ice`}>01 / FEATURES</p>
-      <h2 className="mt-2 text-3xl leading-tight font-extrabold tracking-tight break-keep sm:text-[42px]">마을에서는 무슨 일이 일어나나요?</h2>
-      <div className="mt-8 grid gap-4 md:grid-cols-3">
-        {features.map(f => <article key={f.num} className="flex flex-col border border-stroke bg-panel p-5 lg:p-6">
-          <div className="mb-4 flex items-center justify-between"><span className="grid size-10 place-items-center border border-stroke bg-night text-ice"><Icon name={f.icon} /></span><span className={`${pixel} text-muted`}>{f.num}</span></div>
-          <h3 className="text-xl font-extrabold">{f.title}</h3><p className="mt-2 mb-5 flex-1 text-[15px] leading-relaxed text-muted">{f.text}</p>
-          <BrowserDemo item={f} />
-        </article>)}
+    <section id="features" className="feature-section mt-16 sm:mt-20" aria-labelledby="features-title">
+      <div className={`${shell} py-14 sm:py-20`}>
+        <div className="text-center">
+          <p className="text-[16px] font-extrabold tracking-wide text-[#a42b43]">제품 소개</p>
+          <h2 id="features-title" className="mt-3 text-[34px] leading-[1.18] font-black tracking-[-.045em] break-keep sm:text-[46px]">마을에서는 무슨 일이 일어나나요?</h2>
+        </div>
+        <div className="mt-9 grid gap-5 lg:grid-cols-3">
+          {features.map(f => <article key={f.num} className="feature-card flex flex-col border-2 border-[#dcbdc4] bg-[#fffdfb] p-6 text-left sm:p-7 lg:p-6">
+            <div className="mb-5 flex items-center justify-between">
+              <span className="grid size-12 place-items-center border-2 border-[#a42b43] bg-[#ffe76a] text-[#6a2535]"><Icon name={f.icon} className="size-6" /></span>
+              <span className={`${pixel} text-[#a42b43]`}>{f.num}</span>
+            </div>
+            <h3 className="text-[25px] leading-tight font-black tracking-[-.035em] break-keep sm:text-[28px]">{f.title}</h3>
+            <p className="mt-3 mb-6 flex-1 text-[18px] leading-[1.65] font-medium break-keep text-[#53414a] sm:text-[20px]">{f.text}</p>
+            <BrowserDemo item={f} />
+          </article>)}
+        </div>
       </div>
     </section>
     <section id="faq" className="mx-auto grid max-w-3xl gap-7 px-5 pt-12 pb-20 text-center">
