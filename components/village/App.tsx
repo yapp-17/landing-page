@@ -197,7 +197,6 @@ function Landing({hover}: {hover:()=>void}) {
             <BrowserDemo item={f} />
           </article>)}
         </div>
-        <p className="mt-5 text-center text-sm leading-relaxed text-muted break-keep">현재 다운로드용 베타는 자동 차단과 XP 적립을 지원합니다. 눈덩이 충돌 연출과 수동 사냥은 준비 중입니다.</p>
       </div>
     </section>
     <section id="faq" className="mx-auto grid max-w-3xl gap-7 px-5 pt-12 pb-20 text-center">
