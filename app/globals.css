@@ -328,21 +328,19 @@
   .pixel-key > span { min-height: 50px; font-size: 16px; }
 }
 
-/* Bright relief between the night village and the help section. */
+/* Keep explanatory panels light while preserving the overall night village. */
 .hero-description {
   text-shadow: 0 2px 5px #150b11, 0 0 14px #150b11;
   letter-spacing: -.02em;
 }
 .feature-section {
-  background: #f8f1f0;
-  color: #291821;
-  border-top: 3px solid #ff5267;
-  border-bottom: 3px solid #ff5267;
+  background: transparent;
+  color: var(--color-snow);
   scroll-margin-top: 16px;
 }
 .feature-section .feature-card {
-  border-top: 4px solid #ba3a50;
-  box-shadow: 4px 4px 0 #d9bbc2;
+  border-top: 3px solid #ba3a50;
+  box-shadow: 3px 3px 0 #85515c;
 }
 .feature-section .feature-card:hover {
   border-color: #a42b43;
@@ -354,4 +352,20 @@
 }
 .feature-section .demo-line span:last-child {
   font-size: 13px;
+}
+
+.download-info, .install-step {
+  background: #f8f2f1;
+  color: #291821;
+}
+.install-step {
+  border: 1px solid #d9bcc4;
+  border-top: 3px solid #af3c53;
+  box-shadow: 3px 3px 0 #5a3341;
+}
+.install-step:hover {
+  border-color: #a42b43;
+}
+.download-info .game-action:first-child {
+  border-color: #b99845;
 }

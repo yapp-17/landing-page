@@ -178,11 +178,11 @@ function Landing({hover}: {hover:()=>void}) {
     <section id="features" className="feature-section mt-16 sm:mt-20" aria-labelledby="features-title">
       <div className={`${shell} py-14 sm:py-20`}>
         <div className="text-center">
-          <p className="text-[16px] font-extrabold tracking-wide text-[#a42b43]">제품 소개</p>
+          <p className="text-[16px] font-extrabold tracking-wide text-ice">제품 소개</p>
           <h2 id="features-title" className="mt-3 text-[34px] leading-[1.18] font-black tracking-[-.045em] break-keep sm:text-[46px]">마을에서는 무슨 일이 일어나나요?</h2>
         </div>
         <div className="mt-9 grid gap-5 lg:grid-cols-3">
-          {features.map(f => <article key={f.num} className="feature-card flex flex-col border-2 border-[#dcbdc4] bg-[#fffdfb] p-6 text-left sm:p-7 lg:p-6">
+          {features.map(f => <article key={f.num} className="feature-card flex flex-col border border-[#dcbdc4] bg-[#fffdfb] p-6 text-left text-[#291821] sm:p-7 lg:p-6">
             <div className="mb-5 flex items-center justify-between">
               <span className="grid size-12 place-items-center border-2 border-[#a42b43] bg-[#ffe76a] text-[#6a2535]"><Icon name={f.icon} className="size-6" /></span>
               <span className={`${pixel} text-[#a42b43]`}>{f.num}</span>
@@ -220,15 +220,15 @@ function Download() {
   return <div className={`${shell} pt-6 pb-20`}>
     <PageTop label="RESIDENT OFFICE / 01" title="X-MAS 마을 입주하기" description="확장 프로그램을 설치하면, 크리스마스가 없는 마을의 주민이 됩니다." />
     <div className="grid overflow-hidden border border-stroke bg-panel md:grid-cols-[.84fr_1.16fr]">
-      <div className="p-5 sm:p-8 lg:p-10">
+      <div className="download-info p-5 sm:p-8 lg:p-10">
         <span className={`${pixel} inline-block border border-[#92703b] bg-[#33251e] px-2 text-mint`}>FREE BETA</span>
-        <h2 className="mt-5 text-2xl font-extrabold">X-MAS for Chrome</h2>
-        <p className="mt-3 text-[15px] leading-relaxed text-muted">크리스마스 콘텐츠를 숨기고 눈덩이를 모아 보세요. 현재 Chrome 웹 스토어가 아닌 ZIP 파일로 제공되는 무료 베타입니다.</p>
+        <h2 className="mt-5 text-[28px] leading-tight font-black sm:text-[32px]">X-MAS for Chrome</h2>
+        <p className="mt-3 text-[17px] leading-[1.65] font-medium text-[#53414a] sm:text-lg">크리스마스 콘텐츠를 숨기고 눈덩이를 모아 보세요. 현재 Chrome 웹 스토어가 아닌 ZIP 파일로 제공되는 무료 베타입니다.</p>
         <div className="mt-6 flex flex-col items-start gap-3">
           <a className={primary} href="/solo-hunter-extension.zip" download="X-MAS-extension.zip" onClick={() => setDownloaded(true)}><Icon name="download" /> 확장 프로그램 다운로드</a>
           <a href="#notebook" className={secondary}><Icon name="user" /> 설치 완료 · 주민 수첩으로</a>
         </div>
-        <p role="status" className="mt-4 text-sm text-muted">{downloaded ? 'ZIP 다운로드를 요청했어요. 아래 설치 단계를 따라 진행해 주세요.' : 'Chrome 데스크톱 · 베타 0.3.0 · ZIP'}</p>
+        <p role="status" className="mt-4 text-[15px] text-[#59464e]">{downloaded ? 'ZIP 다운로드를 요청했어요. 아래 설치 단계를 따라 진행해 주세요.' : 'Chrome 데스크톱 · 베타 0.3.0 · ZIP'}</p>
       </div>
       <div className="relative min-h-[285px] border-t border-stroke md:border-t-0 md:border-l">
         <div className="absolute inset-0"><Village gate /></div>
@@ -238,7 +238,7 @@ function Download() {
     <section className="mt-13">
       <p className={`${pixel} text-ice`}>INSTALL GUIDE</p><h2 className="mt-3 text-3xl font-extrabold">입주 절차</h2>
       <ol className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {steps.map(([icon,title,text],i) => <li key={title} className="border border-stroke bg-panel p-5"><div className="mb-4 flex items-center justify-between text-ice"><Icon name={icon} className="size-6" /><span className={pixel}>0{i+1}</span></div><h3 className="font-bold">{title}</h3><p className="mt-2 text-sm leading-relaxed break-words text-muted">{text}</p>{i===1 && <button onClick={copyAddress} className="min-h-11 text-sm font-bold text-ice hover:underline">관리 주소 복사</button>}</li>)}
+        {steps.map(([icon,title,text],i) => <li key={title} className="install-step p-5"><div className="mb-4 flex items-center justify-between text-[#a42b43]"><span className="grid size-10 place-items-center border border-[#b66a75] bg-[#ffe76a] text-[#6a2535]"><Icon name={icon} className="size-5" /></span><span className={pixel}>0{i+1}</span></div><h3 className="text-[19px] leading-tight font-extrabold break-keep">{title}</h3><p className="mt-3 text-[16px] leading-[1.65] break-words text-[#59464e]">{text}</p>{i===1 && <button onClick={copyAddress} className="min-h-11 text-[15px] font-bold text-[#a42b43] hover:underline">관리 주소 복사</button>}</li>)}
       </ol>
       <p role="status" className="mt-3 text-sm text-mint">{copied}</p>
     </section>
