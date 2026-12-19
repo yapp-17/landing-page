@@ -113,13 +113,16 @@ export default function LandingApp() {
 
   // 해시 라우팅
   useEffect(() => {
-    const route = () => {
+    // 첫 실행은 effect 안(렌더 중)이라 flushSync 를 쓸 수 없다. 이후 hashchange 에서는
+    // 숨겨져 있던 섹션으로 스크롤하기 전에 화면이 바뀌어 있어야 하므로 동기로 반영한다.
+    const route = (sync: boolean) => {
       const requested = location.hash.slice(1);
       const v: View = requested === 'download' || requested === 'resident' ? requested : 'home';
       const changed = v !== viewRef.current;
       if (changed) {
         viewRef.current = v;
-        flushSync(() => setView(v));
+        if (sync) flushSync(() => setView(v));
+        else setView(v);
         if (v === 'resident') requestStats();
         else clearTimers();
       }
@@ -132,12 +135,13 @@ export default function LandingApp() {
     const refreshIfResident = () => {
       if (viewRef.current === 'resident' && document.visibilityState === 'visible') requestStats();
     };
-    route();
-    window.addEventListener('hashchange', route);
+    const onHashChange = () => route(true);
+    route(false);
+    window.addEventListener('hashchange', onHashChange);
     window.addEventListener('focus', refreshIfResident);
     document.addEventListener('visibilitychange', refreshIfResident);
     return () => {
-      window.removeEventListener('hashchange', route);
+      window.removeEventListener('hashchange', onHashChange);
       window.removeEventListener('focus', refreshIfResident);
       document.removeEventListener('visibilitychange', refreshIfResident);
       clearTimers();
