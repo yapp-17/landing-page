@@ -89,19 +89,10 @@ export function Village({ gate = false, panoramic = false }: { gate?: boolean; p
   </svg>
 }
 
-const sprites = [
-  ['..aaaa..','.abbbba.','abbbbbba','aaaaaaaa','.cdeedc.','.cddddc.','..cccc..','.ffffff.'],
-  ['...aa...','..abba..','.abbbba.','aaaaaaaa','.cdeedc.','.cddddc.','..cccc..','.ffffff.'],
-  ['..aaaa..','.abbbba.','abbbbbba','aabbbbaa','.cdeedc.','.cddddc.','..cccc..','.ffffff.'],
-]
-const colors = [
-  ['#af354b','#ff8192','#d89778','#f5c6a5','#36232e','#c75560'],
-  ['#9d592e','#f2bf5d','#a96a62','#f4bd9d','#473427','#c08036'],
-  ['#776578','#d5c4d0','#9b696b','#e5b3a2','#412a3a','#aa899e'],
-]
+const charPositions = [0, 25, 50, 75, 100]
 export function Avatar({ type = 0, className = 'size-11' }: { type?: number; className?: string }) {
-  const style = type % 3
-  return <svg aria-hidden="true" viewBox="0 0 10 10" shapeRendering="crispEdges" className={className}>{sprites[style].flatMap((line,y) => Array.from(line, (c,x) => c !== '.' && <rect key={`${x}-${y}`} x={x+1} y={y+1} width="1" height="1" fill={colors[style][c.charCodeAt(0)-97]} />))}</svg>
+  const idx = type % 5
+  return <div aria-hidden="true" className={`${className} inline-block shrink-0 rounded-full`} style={{backgroundImage:'url(/assets/characters.webp)',backgroundSize:'500%',backgroundPosition:`${charPositions[idx]}% 10%`,backgroundRepeat:'no-repeat'}} />
 }
 
 export function Icon({ name, className = 'size-5' }: {name: string; className?: string}) {
