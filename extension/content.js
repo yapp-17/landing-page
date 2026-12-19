@@ -9,7 +9,7 @@ function feedback(el){
  badge.textContent='❄ 크리스마스 콘텐츠 차단 · '+count+'개';badge.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'translateY(0)'},{opacity:1},{opacity:0}],{duration:1500,fill:'forwards'});
 }
 function scan(){
- if(!enabled||!document.body||location.origin==='https://solo-hunter-kr.basicarmadillo8.chatgpt.site'||document.querySelector('[data-xmas-site]'))return;
+ if(!enabled||!document.body||location.origin==='https://landing-page-ten-steel-60.vercel.app'||document.querySelector('[data-xmas-site]'))return;
  let newlyText=0,newlyImage=0;
  const candidates=document.querySelectorAll('article,[role="dialog"],[role="alertdialog"],[class*="banner" i],[class*="popup" i],[class*="advert" i],li,h2,h3,h4,a');
  for(const el of candidates){

@@ -2,7 +2,7 @@
 // that the user explicitly connects from the extension popup.
 (() => {
   if (window.top !== window) return;
-  const legacyOrigin = 'https://solo-hunter-kr.basicarmadillo8.chatgpt.site';
+  const legacyOrigin = 'https://landing-page-ten-steel-60.vercel.app';
   const origin = location.origin;
   let lastRequestId = null;
   function isNotebook() {
