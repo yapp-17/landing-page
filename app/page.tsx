@@ -1,5 +1,5 @@
-import LandingApp from '@/components/LandingApp';
+import App from '@/components/village/App';
 
 export default function Page() {
-  return <LandingApp />;
+  return <App />;
 }

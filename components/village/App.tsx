@@ -1,0 +1,419 @@
+'use client'
+
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Avatar, Icon, Village } from './PixelArt'
+import useVillageSound from './useVillageSound'
+import VillageGuests from './VillageGuests'
+
+const shell = 'mx-auto w-full max-w-[1280px] px-5 sm:px-9 lg:px-14'
+const pixel = 'font-pixel text-[12px] leading-loose'
+const action = 'game-action inline-flex min-h-12 items-center justify-center gap-2.5 border px-5 text-[15px] font-bold transition-colors'
+const primary = `${action} border-ice bg-ice text-night shadow-[3px_3px_0_#35627f] hover:bg-[#b2f2ff]`
+const secondary = `${action} border-[#506486] bg-[#111b32] text-snow hover:border-ice hover:text-ice`
+const number = (n: number) => n.toLocaleString('ko-KR')
+const names = ['눈송이사냥꾼', '산타는없다', '고요한12월', '겨울잠주민', '눈덩이수집가', '북쪽가로등', '차가운코코아', '새벽산책자']
+const totals = [
+  [2480, 1920, 1640, 1300, 1100, 960, 830, 710],
+  [9820, 11250, 7450, 6800, 8400, 4890, 3610, 3340],
+  [45250, 38640, 49520, 32110, 28430, 25120, 18980, 12670],
+]
+const periods = ['오늘', '이번 주', '전체']
+const features = [
+  { num:'01', icon:'shield', title:'팝업 및 광고 차단', text:'화면을 가득 채우는 크리스마스 팝업과 광고를 조용히 숨깁니다.', tag:'BLOCKED', line:'크리스마스 특가 광고' },
+  { num:'02', icon:'search', title:'검색 결과 필터링', text:'크리스마스 관련 검색 결과를 가려, 찾고 싶은 정보에 집중할 수 있어요.', tag:'FILTERED', line:'크리스마스 추천 결과' },
+  { num:'03', icon:'snow', title:'눈덩이 사냥', text:'콘텐츠를 차단할 때마다 눈덩이를 모으고, 10 XP를 획득하세요.', tag:'+10 XP', line:'눈덩이 사냥 성공' },
+]
+const faq = [
+  ['X-MAS는 어떤 콘텐츠를 차단하나요?', '크리스마스 관련 키워드가 포함된 일부 팝업, 광고, 검색 결과를 숨깁니다. 베타 버전에서는 사이트 구조에 따라 일부 콘텐츠가 남을 수 있어요.'],
+  ['확장 프로그램은 무료인가요?', '네. 현재 무료 베타로 제공됩니다. 주민 등록소에서 ZIP 파일을 내려받고 안내에 따라 Chrome에 설치할 수 있어요.'],
+  ['XP는 어떻게 모으고 확인하나요?', '사냥 모드에서 콘텐츠 하나를 숨길 때마다 10 XP를 얻습니다. 주민 수첩을 열고 확장 프로그램 팝업에서 ‘이 탭의 주민 수첩 연결’을 누르면 내 기록을 확인할 수 있어요.'],
+  ['마을 랭킹은 실제 기록인가요?', '현재 마을 랭킹은 시연용 데이터입니다. 실제 차단 기록은 브라우저의 확장 프로그램에 저장되며, 다른 주민에게 전송되지 않습니다.'],
+]
+const steps = [
+  ['download','확장 프로그램 다운로드','ZIP을 내려받은 뒤 압축을 풀어 주세요.'],
+  ['browser','확장 프로그램 관리','Chrome 주소창에 chrome://extensions 를 입력하세요.'],
+  ['folder','압축 해제된 확장 프로그램 로드','개발자 모드를 켜고, 압축을 푼 X-MAS 폴더를 선택하세요.'],
+  ['power','사냥 모드 켜기','Chrome 도구 모음의 X-MAS 팝업에서 사냥 모드를 켜세요.'],
+]
+const ranks = (period: number) => totals[period].map((xp, id) => ({ id, name:names[id], xp, level: 1+Math.floor(totals[2][id]/2000), count:xp/10 })).sort((a,b) => b.xp-a.xp)
+const medals = ['#f9d687', '#c8ddf9', '#edaa92']
+const getRoute = () => {
+  const hash = window.location.hash.slice(1)
+  // Keep the existing extension and shared bookmarks working.
+  return hash === 'resident' ? 'notebook' : hash === 'product' ? 'features' : hash
+}
+function stored(key: string, fallback = '') {
+  try { return localStorage.getItem(key) ?? fallback } catch { return fallback }
+}
+function store(key: string, value: string) {
+  try { localStorage.setItem(key, value) } catch { /* local storage may be unavailable */ }
+}
+
+function Brand() {
+  return <a href="#" aria-label="X-MAS 홈" className="inline-flex min-h-11 shrink-0 items-center gap-2.5 text-ice">
+    <Icon name="snow" className="size-6" /><span className="font-pixel text-[17px] sm:text-[20px]">X-MAS</span>
+  </a>
+}
+
+const flakes = Array.from({ length: 37 }, (_,i) => ({ x:(i*37+i*i*3)%100, delay:-(i*7.7)%29, time:16+(i*11)%17, size:i%8===0?4:i%3===0?2:3 }))
+function Snow({ active }: {active:boolean}) {
+  return active && <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-40 overflow-hidden motion-reduce:hidden">
+    {flakes.map((s,i) => <i key={i} className="absolute top-0 bg-[#cee9ff] opacity-55" style={{left:`${s.x}%`,width:s.size,height:s.size,animation:`snowfall ${s.time}s ${s.delay}s linear infinite`}} />)}
+  </div>
+}
+
+function ErrorCode() {
+  return <svg viewBox="0 0 152 52" aria-hidden="true" className="intro-code mx-auto" shapeRendering="crispEdges">
+    <defs>
+      <linearGradient id="frost" x2="0" y2="1">
+        <stop stopColor="#f3f7ff"/><stop offset=".48" stopColor="#b5f5ff"/>
+        <stop offset=".48" stopColor="#7de8ff"/><stop offset="1" stopColor="#4fcde9"/>
+      </linearGradient>
+      <path id="four" fillRule="evenodd" d="M20 2H36V28H42V38H36V46H24V38H2V24H6V18H10V14H14V8H20ZM24 14H22V18H18V22H14V28H24Z"/>
+      <g id="digits">
+        <use href="#four" x="5"/><use href="#four" x="103"/>
+        <path fillRule="evenodd" d="M61 2H91V6H97V12H101V36H97V42H91V46H61V42H55V36H51V12H55V6H61ZM65 10V14H61V34H65V38H87V34H91V14H87V10Z"/>
+      </g>
+      <pattern id="scan" width="1" height="1" patternUnits="userSpaceOnUse"><rect width="1" height=".2" fill="#071933" opacity=".14"/></pattern>
+    </defs>
+    <use href="#digits" y="4" fill="#143766"/>
+    <use href="#digits" y="2" fill="#2888ac"/>
+    <use href="#digits" fill="url(#frost)"/>
+    <use href="#digits" fill="url(#scan)"/>
+    <path fill="#ff435e" d="M66 14H72V18H75V21H77V18H80V14H86V20H82V23H80V25H82V28H86V34H80V30H77V27H75V30H72V34H66V28H70V25H72V23H70V20H66Z"/>
+    <use className="code-slice" href="#digits" fill="#ff435e"/>
+    <use className="code-slice echo" href="#digits" fill="#62ffc4"/>
+  </svg>
+}
+
+function Intro({ finish, snow }: {finish:()=>void; snow:boolean}) {
+  const skip = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    skip.current?.focus({preventScroll:true})
+    const timer = window.setTimeout(finish, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 1000 : 2650)
+    return () => window.clearTimeout(timer)
+  }, [finish])
+  return <div role="dialog" aria-modal="true" aria-labelledby="intro-title" className="intro fixed inset-0 z-50 overflow-y-auto bg-night text-center" onKeyDown={e => { if (e.key === 'Escape') finish(); if (e.key === 'Tab') {e.preventDefault(); skip.current?.focus()} }}>
+    <div className="relative grid min-h-full place-items-center">
+      <div className="absolute inset-0 opacity-60"><Village /></div>
+      <div className="intro-sky absolute inset-0" />
+      <Snow active={snow}/>
+      <div className="pointer-events-none absolute inset-[4vmin] text-ice/60" aria-hidden="true">
+        {['top-0 left-0 border-t-2 border-l-2','top-0 right-0 border-t-2 border-r-2','bottom-0 left-0 border-b-2 border-l-2','bottom-0 right-0 border-b-2 border-r-2'].map(c=><i key={c} className={`absolute size-4 sm:size-6 ${c}`}/>)}
+      </div>
+      <div className="relative z-50 py-10">
+        <ErrorCode />
+        <h1 id="intro-title" className="mt-5 font-pixel text-[clamp(12px,3.9vw,30px)] leading-relaxed tracking-[.035em]"><span className="sr-only">404 </span>CHRISTMAS <span className="text-[#ff5970]">NOT FOUND</span></h1>
+        <p className="mt-3 text-[clamp(14px,3.8vw,19px)] font-medium text-[#d8e5fa]">이 마을에서 크리스마스를 찾을 수 없습니다.</p>
+        <div className="mx-auto mt-[clamp(32px,7vh,72px)] w-[min(70vw,340px)]">
+          <p className="mb-3 text-sm font-semibold text-ice">X-MAS 마을로 이동 중...</p>
+          <div className="border border-ice/60 bg-night p-1"><div className="intro-load h-2.5 bg-mint" /></div>
+        </div>
+        <button ref={skip} onClick={finish} className="mt-6 inline-flex min-h-11 items-center gap-3 border border-[#48647f] bg-night/90 px-5 text-sm font-bold text-snow hover:border-ice hover:text-ice">바로 입장하기 <Icon name="arrow" className="size-4 text-ice" /></button>
+      </div>
+    </div>
+  </div>
+}
+
+function Today() {
+  return <section aria-labelledby="today" className={`${shell} relative -mt-6 sm:-mt-8`}>
+    <div className="border border-stroke bg-[#0d162b] px-4 py-4 shadow-[0_12px_40px_#05091766] sm:px-6 sm:py-5">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3">
+        <h2 id="today" className="flex items-center gap-2.5 text-[17px] font-extrabold"><Icon name="trophy" className="size-5 text-[#f9d687]" /> 오늘의 TOP 3 <span className="ml-0.5 border border-stroke px-1.5 py-0.5 text-xs font-medium text-muted">시연</span></h2>
+        <a href="#notebook" className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-ice hover:underline">전체 랭킹 <Icon name="arrow" className="size-4" /></a>
+      </div>
+      <div className="grid gap-2 sm:grid-cols-3 sm:gap-3">
+        {ranks(0).slice(0,3).map((r,i) => <div key={r.id} className={`flex min-h-[72px] items-center gap-2.5 border px-3 lg:gap-3.5 lg:px-4 ${i===0?'border-[#665741] bg-[#1a2134]':'border-stroke bg-[#111c34]'}`}>
+          <span className={`${pixel} shrink-0`} style={{color:medals[i]}}>0{i+1}</span>
+          <div className="grid size-10 shrink-0 place-items-center border border-[#31445f] bg-[#1b2b46]"><Avatar type={r.id} className="size-9" /></div>
+          <span className="min-w-0 flex-1 break-keep text-sm font-bold">{r.name}</span>
+          <span className="shrink-0 whitespace-nowrap text-sm font-extrabold text-mint"><span className="font-mono tabular-nums">{number(r.xp)}</span> <span className="text-xs">XP</span></span>
+        </div>)}
+      </div>
+    </div>
+  </section>
+}
+
+function BrowserDemo({ item }: {item: typeof features[number]}) {
+  return <div data-demo={item.num} className="overflow-hidden border border-stroke bg-[#0b1429]">
+    <div className="flex h-8 items-center gap-1.5 border-b border-stroke bg-[#15213a] px-3" aria-hidden="true">{['#f37588','#e9bd78','#79bfae'].map(c => <span key={c} className="size-1.5" style={{backgroundColor:c}} />)}<span className="ml-2 h-2 w-20 bg-[#253653]" /></div>
+    <div className="px-3 py-4">
+      <div className="mb-2 h-1.5 w-1/3 bg-[#233451]" aria-hidden="true" />
+      <div className="demo-line relative flex flex-wrap items-center justify-between gap-1 border border-dashed border-[#3b516e] px-2 py-2 text-sm text-muted">
+        <span className={item.num !== '03' ? 'line-through' : ''}>{item.line}</span>
+        {item.num==='03' && <i aria-hidden="true" className="snowball" />}
+        <span className={`font-mono text-xs font-bold ${item.num==='03'?'text-mint':'text-[#ffa2b1]'}`}>{item.tag}</span>
+      </div>
+    </div>
+  </div>
+}
+
+function Landing({hover}: {hover:()=>void}) {
+  return <>
+    <section aria-labelledby="hero" className="relative isolate overflow-hidden bg-night">
+      <div className="hero-village absolute inset-0 -z-10"><Village panoramic /></div>
+      <VillageGuests />
+      <div className={`${shell} hero-copy flex flex-col items-center justify-center text-center`}>
+        <div className="mb-4 inline-flex max-w-full items-center gap-2 text-ice"><span aria-hidden="true" className="size-1.5 shrink-0 bg-ice shadow-[0_0_8px_#7de8ff]" /><span className="font-pixel text-[10px] leading-relaxed sm:text-xs">404 CHRISTMAS NOT FOUND</span></div>
+        <h1 id="hero" className="text-[clamp(1.6rem,8.35vw,5rem)] leading-[1.07] font-black tracking-[-.065em]">우리 마을에는<br/><span className="text-ice">크리스마스가 없습니다.</span></h1>
+        <p className="mt-4 text-base leading-[1.45] text-[#e3edff] sm:text-[19px]">크리스마스 콘텐츠를 차단하고,<br/>평범한 12월 25일을 되찾으세요.</p>
+        <div className="village-actions">
+          <a href="#download" className="pixel-key" onMouseEnter={hover}>
+            <span>
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="key-sprite size-7" fill="currentColor" shapeRendering="crispEdges">
+                <path d="M10 1H14V10H19V12H17V14H15V16H13V18H11V16H9V14H7V12H5V10H10Z"/>
+                <path d="M2 15H5V20H19V15H22V23H2Z"/>
+              </svg>
+              새로 다운로드하기
+              <i aria-hidden="true" />
+            </span>
+          </a>
+          <a href="#notebook" className="pixel-key resident-key" onMouseEnter={hover}>
+            <span><Avatar className="key-sprite -mx-1 size-9" />이미 설치한 주민<i aria-hidden="true" /></span>
+          </a>
+        </div>
+      </div>
+    </section>
+    <Today />
+    <section id="features" className={`${shell} pt-20 pb-12 text-center sm:pt-24`}>
+      <p className={`${pixel} text-ice`}>01 / FEATURES</p>
+      <h2 className="mt-2 text-3xl leading-tight font-extrabold tracking-tight break-keep sm:text-[42px]">마을에서는 무슨 일이 일어나나요?</h2>
+      <div className="mt-8 grid gap-4 md:grid-cols-3">
+        {features.map(f => <article key={f.num} className="flex flex-col border border-stroke bg-panel p-5 lg:p-6">
+          <div className="mb-4 flex items-center justify-between"><span className="grid size-10 place-items-center border border-stroke bg-night text-ice"><Icon name={f.icon} /></span><span className={`${pixel} text-muted`}>{f.num}</span></div>
+          <h3 className="text-xl font-extrabold">{f.title}</h3><p className="mt-2 mb-5 flex-1 text-[15px] leading-relaxed text-muted">{f.text}</p>
+          <BrowserDemo item={f} />
+        </article>)}
+      </div>
+    </section>
+    <section id="faq" className="mx-auto grid max-w-3xl gap-7 px-5 pt-12 pb-20 text-center">
+      <div><p className={`${pixel} text-ice`}>02 / FAQ</p><h2 className="mt-2 text-3xl leading-tight font-extrabold tracking-tight break-keep sm:text-[42px]">자주 묻는 질문</h2></div>
+      <div className="border-t border-stroke text-left">{faq.map(([q,a]) => <details key={q} className="group border-b border-stroke"><summary className="flex min-h-14 list-none items-center justify-between gap-4 py-4 font-bold hover:text-ice [&::-webkit-details-marker]:hidden">{q}<Icon name="plus" className="size-5 shrink-0 text-ice transition-transform group-open:rotate-45" /></summary><p className="pb-5 text-[15px] leading-relaxed text-muted">{a}</p></details>)}</div>
+    </section>
+  </>
+}
+
+function PageTop({ label, title, description }: {label:string; title:string; description:string}) {
+  return <div className="mb-8 text-center">
+    <a href="#" className="mb-5 inline-flex min-h-11 items-center gap-2 text-sm font-bold text-muted hover:text-ice"><Icon name="back" className="size-4" /> 마을로 돌아가기</a>
+    <p className={`${pixel} text-ice`}>{label}</p>
+    <h1 className="mt-3 text-4xl leading-tight font-black tracking-[-.05em] sm:text-6xl">{title}</h1>
+    <p className="mt-4 text-base text-muted">{description}</p>
+  </div>
+}
+
+function Download() {
+  const [downloaded, setDownloaded] = useState(false)
+  const [copied,setCopied] = useState('')
+  async function copyAddress() {
+    try { await navigator.clipboard.writeText('chrome://extensions'); setCopied('Chrome 관리 주소를 복사했어요.') }
+    catch { setCopied('주소창에 chrome://extensions 를 직접 입력해 주세요.') }
+  }
+  return <div className={`${shell} pt-6 pb-20`}>
+    <PageTop label="RESIDENT OFFICE / 01" title="X-MAS 마을 입주하기" description="확장 프로그램을 설치하면, 크리스마스가 없는 마을의 주민이 됩니다." />
+    <div className="grid overflow-hidden border border-stroke bg-panel md:grid-cols-[.84fr_1.16fr]">
+      <div className="p-5 sm:p-8 lg:p-10">
+        <span className={`${pixel} inline-block border border-[#345e67] bg-[#112735] px-2 text-mint`}>FREE BETA</span>
+        <h2 className="mt-5 text-2xl font-extrabold">X-MAS for Chrome</h2>
+        <p className="mt-3 text-[15px] leading-relaxed text-muted">크리스마스 콘텐츠를 숨기고 눈덩이를 모아 보세요. 현재 Chrome 웹 스토어가 아닌 ZIP 파일로 제공되는 무료 베타입니다.</p>
+        <div className="mt-6 flex flex-col items-start gap-3">
+          <a className={primary} href="/solo-hunter-extension.zip" download="X-MAS-extension.zip" onClick={() => setDownloaded(true)}><Icon name="download" /> 확장 프로그램 다운로드</a>
+          <a href="#notebook" className={secondary}><Icon name="user" /> 설치 완료 · 주민 수첩으로</a>
+        </div>
+        <p role="status" className="mt-4 text-sm text-muted">{downloaded ? 'ZIP 다운로드를 요청했어요. 아래 설치 단계를 따라 진행해 주세요.' : 'Chrome 데스크톱 · 베타 0.3.0 · ZIP'}</p>
+      </div>
+      <div className="relative min-h-[285px] border-t border-stroke md:border-t-0 md:border-l">
+        <div className="absolute inset-0"><Village gate /></div>
+        <div className="absolute inset-x-0 top-0 bg-[linear-gradient(#080d1eee,transparent)] p-4 sm:p-5"><div className="max-w-72"><BrowserDemo item={features[0]} /></div></div>
+      </div>
+    </div>
+    <section className="mt-13">
+      <p className={`${pixel} text-ice`}>INSTALL GUIDE</p><h2 className="mt-3 text-3xl font-extrabold">입주 절차</h2>
+      <ol className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {steps.map(([icon,title,text],i) => <li key={title} className="border border-stroke bg-panel p-5"><div className="mb-4 flex items-center justify-between text-ice"><Icon name={icon} className="size-6" /><span className={pixel}>0{i+1}</span></div><h3 className="font-bold">{title}</h3><p className="mt-2 text-sm leading-relaxed break-words text-muted">{text}</p>{i===1 && <button onClick={copyAddress} className="min-h-11 text-sm font-bold text-ice hover:underline">관리 주소 복사</button>}</li>)}
+      </ol>
+      <p role="status" className="mt-3 text-sm text-mint">{copied}</p>
+    </section>
+  </div>
+}
+
+function Ranking() {
+  const [period,setPeriod] = useState(0)
+  const records = ranks(period)
+  function onTabKey(e: React.KeyboardEvent<HTMLButtonElement>, i: number) {
+    const next = e.key === 'ArrowRight' ? (i+1)%3 : e.key === 'ArrowLeft' ? (i+2)%3 : e.key === 'Home' ? 0 : e.key === 'End' ? 2 : -1
+    if (next < 0) return
+    e.preventDefault(); setPeriod(next); document.getElementById(`period-${next}`)?.focus()
+  }
+  return <section className="mt-12" aria-labelledby="rank-title">
+    <div className="flex flex-wrap items-end justify-between gap-4">
+      <div><p className={`${pixel} text-ice`}>VILLAGE LEADERBOARD</p><h2 id="rank-title" className="mt-2 text-3xl font-extrabold">마을 랭킹</h2><p className="mt-2 text-sm text-muted">시연용 데이터 · 내 활동 기록은 순위에 반영되지 않습니다.</p></div>
+      <div role="tablist" aria-label="랭킹 기간" className="flex border border-stroke bg-panel p-1">{periods.map((p,i) => <button key={p} type="button" role="tab" id={`period-${i}`} aria-controls="scoreboard" aria-selected={period===i} tabIndex={period===i?0:-1} onKeyDown={e=>onTabKey(e,i)} onClick={()=>setPeriod(i)} className={`min-h-11 px-3 text-sm font-bold sm:px-5 ${period===i?'bg-ice text-night':'text-muted hover:text-ice'}`}>{p}</button>)}</div>
+    </div>
+    <div key={period} role="tabpanel" id="scoreboard" aria-labelledby={`period-${period}`} tabIndex={0} className="mt-6 focus-visible:outline-2 focus-visible:outline-ice">
+      <div className="grid grid-cols-3 items-end gap-1.5 sm:gap-4">
+        {([1,0,2] as const).map(i => { const r = records[i]; return <div key={i} className={`min-w-0 border bg-panel text-center ${i===0?'border-[#8e764d] pt-5 sm:pt-7':'border-stroke pt-3 sm:pt-5'}`}>
+          <span className={`${pixel}`} style={{color:medals[i]}}>0{i+1}</span><Avatar type={r.id} className={`mx-auto ${i===0?'size-15 sm:size-22':'size-12 sm:size-18'}`} />
+          <p className="px-1 text-sm font-bold break-keep sm:text-lg">{r.name}</p><p className="mt-2 mb-3 font-mono text-sm font-bold text-mint sm:text-lg">{number(r.xp)} XP</p>
+          <div className="border-t border-stroke bg-[#17243f] px-1 py-2 text-sm text-muted">Lv. {r.level}<span className="hidden sm:inline"> · </span><span className="block sm:inline">{number(r.count)} 차단</span></div>
+        </div>})}
+      </div>
+      <div className="mt-4 border border-stroke bg-panel">
+        <table className="w-full table-fixed text-left text-sm">
+          <caption className="sr-only">{periods[period]} 마을 랭킹 4위 이하</caption>
+          <thead className="border-b border-stroke text-muted"><tr><th className="w-[13%] px-2 py-3 sm:px-5" scope="col">순위</th><th className="w-[35%] px-1 py-3" scope="col">주민</th><th className="w-[13%] px-1 py-3" scope="col">레벨</th><th className="w-[20%] px-1 py-3 text-right" scope="col">XP</th><th className="px-2 py-3 text-right sm:px-5" scope="col">차단 수</th></tr></thead>
+          <tbody>{records.slice(3).map((r,i) => <tr key={r.id} className="border-b border-stroke last:border-b-0"><td className={`${pixel} px-2 py-3 text-muted sm:px-5`}>{String(i+4).padStart(2,'0')}</td><th scope="row" className="px-1 py-3 font-bold break-keep"><span className="flex items-center gap-2"><Avatar type={r.id} className="hidden size-8 shrink-0 sm:block" />{r.name}</span></th><td className="px-1 py-3">{r.level}</td><td className="px-1 py-3 text-right font-mono font-bold text-mint">{number(r.xp)}</td><td className="px-2 py-3 text-right sm:px-5">{number(r.count)}</td></tr>)}</tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+}
+
+function Notebook() {
+  const [nickname,setNickname] = useState('')
+  const [savedName,setSavedName] = useState('')
+  const [message,setMessage] = useState('')
+  const [count,setCount] = useState<number|null>(null)
+  const [connection,setConnection] = useState('')
+  const timer = useRef<number>(0)
+  const retry = useRef<number>(0)
+  const requestId = useRef(0)
+  // Use the real extension bridge, including the v0.2.0 protocol used by existing residents.
+  const refresh = useCallback(() => {
+    window.clearTimeout(timer.current)
+    window.clearTimeout(retry.current)
+    setConnection('확장 프로그램을 확인하는 중…')
+    const request = {type:'XMAS_EXTENSION_STATS_REQUEST', requestId: ++requestId.current}
+    window.postMessage(request, location.origin)
+    retry.current = window.setTimeout(() => window.postMessage(request, location.origin), 650)
+    timer.current = window.setTimeout(() => {
+      setCount(null)
+      setConnection('응답이 없어요. 확장 프로그램 팝업에서 이 탭을 연결해 주세요.')
+    }, 1800)
+  }, [])
+  useEffect(() => {
+    let name = stored('xmas-nickname')
+    if (!name) {
+      try { name = JSON.parse(stored('xmas-resident-v1', 'null'))?.nickname || '' } catch {}
+    }
+    setNickname(name.slice(0,18)); setSavedName(name.slice(0,18))
+    function receive(event: MessageEvent) {
+      if (event.source !== window || event.origin !== location.origin ||
+          event.data?.type !== 'XMAS_EXTENSION_STATS' || event.data.requestId !== requestId.current) return
+      const value = event.data.totalBlocked
+      if (!Number.isSafeInteger(value) || value < 0 || value > 100_000_000) return
+      window.clearTimeout(timer.current); window.clearTimeout(retry.current)
+      setCount(value); setConnection('확장 프로그램이 연결되었습니다.')
+    }
+    function visible() { if (document.visibilityState === 'visible') refresh() }
+    window.addEventListener('message', receive)
+    window.addEventListener('focus', visible)
+    document.addEventListener('visibilitychange', visible)
+    refresh()
+    return () => {
+      window.removeEventListener('message', receive)
+      window.removeEventListener('focus', visible)
+      document.removeEventListener('visibilitychange', visible)
+      window.clearTimeout(timer.current); window.clearTimeout(retry.current)
+    }
+  }, [refresh])
+  return <div data-xmas-notebook className={`${shell} pt-6 pb-20`}>
+    <PageTop label="RESIDENT NOTEBOOK / 02" title="나의 주민 수첩" description="당신의 사냥 기록을 확인하고, 마을의 주민들과 순위를 비교해 보세요." />
+    <section aria-label="주민 프로필" className="border border-stroke bg-panel p-5 sm:p-7">
+      <div className="grid gap-5 lg:grid-cols-[auto_1fr_auto] lg:items-center">
+        <div className="grid size-20 place-items-center border border-[#3c5876] bg-[#172844]"><Avatar className="size-17" /></div>
+        <div className="min-w-0">
+          <h2 className="mb-3 text-xl font-extrabold">{savedName || '이름 없는 주민'} <span className="ml-2 font-mono text-sm text-ice">Lv. {count===null?'—':1+Math.floor(count/200)}</span></h2>
+          <form className="flex flex-wrap items-end gap-2" onSubmit={e=>{e.preventDefault(); const name=nickname.trim(); if(!name){setMessage('닉네임을 입력해 주세요.');return}; store('xmas-nickname',name);setNickname(name);setSavedName(name);setMessage('이 브라우저에 닉네임을 저장했어요.')}}>
+            <label className="flex min-w-0 flex-1 flex-col gap-1.5 text-sm text-muted sm:max-w-72">닉네임<input maxLength={18} value={nickname} onChange={e=>{setNickname(e.target.value);setMessage('')}} placeholder="닉네임 입력" className="h-11 w-full border border-stroke bg-night px-3 text-snow placeholder:text-muted" /></label>
+            <button className="min-h-11 border border-[#3d657e] px-4 text-sm font-bold text-ice hover:bg-night">저장</button>
+          </form>
+          <p role="status" className="mt-2 text-sm text-muted">{message || '다른 기기에는 동기화되지 않습니다.'}</p>
+        </div>
+        <div className="lg:text-right">
+          <p className={`mb-2 flex items-center gap-2 text-sm font-bold lg:justify-end ${count===null?'text-muted':'text-mint'}`}><span className="size-2 bg-current" />{count===null?(connection.includes('확인하는 중')?'연결 확인 중':'확장 프로그램 미연결'):'확장 프로그램 연결됨'}</p>
+          <button onClick={refresh} className={`${secondary} !min-h-11`}><Icon name="refresh" className="size-4" /> 새로고침</button>
+        </div>
+      </div>
+      {connection && <p role="status" className="mt-4 border-t border-stroke pt-3 text-sm text-muted">{connection}</p>}
+    </section>
+    <section aria-labelledby="personal-record" className="mt-8 border border-stroke bg-[#0e172d]">
+      <h2 id="personal-record" className="border-b border-stroke px-5 py-4 text-lg font-bold sm:px-7">내 기록</h2>
+      {count===null ? <div className="p-5 sm:p-7"><p className="font-bold text-ice">확장 프로그램을 연결하면 기록이 열립니다.</p><p className="mt-2 max-w-xl text-sm leading-relaxed text-muted">이 화면에서 Chrome 도구 모음의 X-MAS 팝업을 열고 ‘이 탭의 주민 수첩 연결’을 누르세요. 누적 XP와 차단한 콘텐츠 수가 표시됩니다.</p><a href="#download" className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-ice hover:underline">설치 안내 <Icon name="arrow" className="size-4" /></a></div> :
+      <div className="grid divide-stroke sm:grid-cols-2 sm:divide-x"><div className="p-5 sm:p-7"><p className="text-sm text-muted">누적 포인트</p><p className="mt-4 font-pixel text-[clamp(14px,3vw,29px)] break-all text-mint">{number(count*10)} XP</p></div><div className="p-5 sm:p-7"><p className="text-sm text-muted">차단한 콘텐츠 수</p><p className="mt-4 font-pixel text-[clamp(14px,3vw,29px)] break-all text-ice">{number(count)}</p></div></div>}
+    </section>
+    <Ranking />
+  </div>
+}
+
+export default function App() {
+  const sound = useVillageSound()
+  const [route,setRoute] = useState('')
+  const [snow,setSnow] = useState(true)
+  const [intro,setIntro] = useState(true)
+  const main = useRef<HTMLElement>(null)
+  const complete = useRef(() => {
+    setIntro(false)
+    window.requestAnimationFrame(() => main.current?.focus({preventScroll:true}))
+  })
+  const page = route === 'download' || route === 'notebook' ? route : 'home'
+  useEffect(() => {
+    if (intro || !main.current || !window.IntersectionObserver) return
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue
+        entry.target.classList.add('arrived')
+        observer.unobserve(entry.target)
+      }
+    }, {threshold: .08})
+    main.current.querySelectorAll('article, ol li, #faq details, [aria-labelledby="today"], [aria-labelledby="personal-record"]').forEach(el => observer.observe(el))
+    return () => observer.disconnect()
+  }, [page, intro])
+  useEffect(() => {
+    setSnow(stored('xmas-snow','on') === 'on')
+    const initial = getRoute()
+    if (initial) setIntro(false)
+    const change = () => setRoute(getRoute())
+    change()
+    window.addEventListener('hashchange', change)
+    return () => window.removeEventListener('hashchange', change)
+  }, [])
+  useEffect(() => {
+    if (intro) return
+    if (route === 'features' || route === 'faq') {
+      document.getElementById(route)?.scrollIntoView()
+    } else {
+      window.scrollTo({top:0,behavior:'instant'})
+      main.current?.focus({preventScroll:true})
+    }
+  }, [route, intro])
+  return <div data-xmas-site onClickCapture={sound.interact}>
+    <div inert={intro}>
+      <header className="relative z-10 border-b border-[#253552] bg-[#0a1023]">
+        <div className={`${shell} flex min-h-[68px] flex-wrap items-center justify-between gap-x-3 gap-y-0 py-1 sm:flex-nowrap sm:gap-6`}>
+          <Brand />
+          <nav aria-label="주 메뉴" className="order-3 flex w-full items-center justify-center gap-5 sm:order-none sm:ml-auto sm:w-auto sm:gap-8">
+            <a href="#features" className="inline-flex min-h-11 items-center text-sm font-semibold text-[#d9e2f5] hover:text-ice">제품 소개</a>
+            <a href="#faq" className="inline-flex min-h-11 items-center text-sm font-semibold text-[#d9e2f5] hover:text-ice">FAQ</a>
+          </nav>
+          <div className="flex gap-2">
+            <button data-sound-toggle type="button" aria-label="배경음악과 효과음" title={sound.enabled?'소리 끄기':'소리 켜기'} aria-pressed={sound.enabled} onClick={sound.toggle} className="grid size-11 place-items-center border border-stroke bg-[#121d34] text-muted hover:border-ice aria-pressed:text-ice">
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="currentColor" shapeRendering="crispEdges">
+                <path d="M2 9H6V7H8V5H10V3H12V21H10V19H8V17H6V15H2Z"/>
+                <path d={sound.enabled?'M14 8H16V10H18V14H16V16H14V14H16V10H14ZM17 4H19V6H21V9H23V15H21V18H19V20H17V18H19V15H21V9H19V6H17Z':'M15 8H17V10H19V8H21V10H19V14H21V16H19V14H17V16H15V14H17V10H15Z'}/>
+              </svg>
+            </button>
+            <button type="button" aria-label="눈 내리기" aria-pressed={snow} onClick={()=>{setSnow(!snow);store('xmas-snow',snow?'off':'on')}} className="flex min-h-11 items-center gap-2 border border-stroke bg-[#121d34] px-3 text-sm font-bold text-ice hover:border-ice"><Icon name="snow" className="size-4" /><span className="hidden min-[410px]:inline">눈 내리기</span><span aria-hidden="true" className="ml-0.5 font-mono text-xs">{snow?'ON':'OFF'}</span></button>
+          </div>
+        </div>
+      </header>
+      <main ref={main} tabIndex={-1} className="min-h-[65vh] focus:outline-none">
+        {page==='download'?<Download />:page==='notebook'?<Notebook />:<Landing hover={sound.hover} />}
+      </main>
+      <footer className="border-t border-stroke bg-[#0a1023]"><div className={`${shell} flex flex-col items-center gap-1 py-6 text-center`}><Brand /><p className="text-sm text-muted">404 Christmas Not Found · 크리스마스가 없는 마을</p>
+      </div></footer>
+    </div>
+    <Snow active={snow} />
+    {intro && <Intro finish={complete.current} snow={snow} />}
+  </div>
+}

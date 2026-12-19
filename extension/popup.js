@@ -1,6 +1,42 @@
-const toggle=document.querySelector('#toggle'),count=document.querySelector('#count'),xp=document.querySelector('#xp');let enabled=false;
-function paint(){toggle.textContent='사냥 모드 '+(enabled?'ON':'OFF');toggle.style.background=enabled?'#284a3a':'#a52e35'}
-function stats(){chrome.runtime.sendMessage({type:'XMAS_READ_STATS'},r=>{if(chrome.runtime.lastError)return;const n=r?.totalBlocked;if(!Number.isSafeInteger(n))return;count.textContent=n.toLocaleString('ko-KR')+'개 차단';xp.textContent=(n*10).toLocaleString('ko-KR')+' XP'})}
-chrome.storage.local.get({enabled:false},r=>{enabled=r.enabled;paint();stats()});
-chrome.storage.onChanged.addListener(changes=>{if(changes.totalBlocked)stats()});
-toggle.addEventListener('click',()=>{enabled=!enabled;chrome.storage.local.set({enabled},()=>{paint();setTimeout(stats,500)})});
+const toggle = document.querySelector('#toggle');
+const count = document.querySelector('#count');
+const xp = document.querySelector('#xp');
+const status = document.querySelector('#status');
+const dashboard = document.querySelector('#dashboard');
+let enabled = false;
+function paint() {
+  toggle.textContent = '사냥 모드 ' + (enabled ? 'ON' : 'OFF');
+  toggle.setAttribute('aria-pressed', String(enabled));
+}
+function stats() {
+  chrome.runtime.sendMessage({type:'XMAS_READ_STATS'}, record => {
+    if (chrome.runtime.lastError || !Number.isSafeInteger(record?.totalBlocked)) return;
+    const n = record.totalBlocked;
+    count.textContent = n.toLocaleString('ko-KR')+'개 차단';
+    xp.textContent = (n*10).toLocaleString('ko-KR')+' XP';
+  });
+}
+function updateDashboard() {
+  chrome.storage.local.get('notebookUrl', ({notebookUrl}) => {
+    if (typeof notebookUrl === 'string' && /^https?:\/\//.test(notebookUrl)) dashboard.href = notebookUrl;
+  });
+}
+chrome.storage.local.get({enabled:false}, record => {enabled=record.enabled;paint();stats();updateDashboard()});
+chrome.storage.onChanged.addListener(changes => {if(changes.totalBlocked)stats();if(changes.notebookUrl)updateDashboard()});
+toggle.addEventListener('click', () => {
+  enabled=!enabled;
+  chrome.storage.local.set({enabled},()=>{paint();stats()});
+});
+document.querySelector('#connect').addEventListener('click', async () => {
+  status.textContent = '연결 중…';
+  try {
+    const [tab] = await chrome.tabs.query({active:true,currentWindow:true});
+    if (!tab?.id) throw new Error('no tab');
+    const response = await chrome.tabs.sendMessage(tab.id, {type:'XMAS_CONNECT_NOTEBOOK'});
+    if (!response?.ok) throw new Error('not notebook');
+    status.textContent = '주민 수첩이 연결되었습니다.';
+    updateDashboard();
+  } catch {
+    status.textContent = '주민 수첩 화면을 새로고침한 뒤 다시 연결해 주세요.';
+  }
+});
