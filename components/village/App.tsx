@@ -354,7 +354,7 @@ function Notebook() {
     <PageTop label="RESIDENT NOTEBOOK" title="나의 주민 수첩" description="당신의 사냥 기록을 확인하고, 마을의 주민들과 순위를 비교해 보세요." />
     <section aria-label="주민 프로필" className="resident-surface resident-profile p-5 sm:p-7">
       <div className="grid gap-5 sm:grid-cols-[auto_1fr] lg:grid-cols-[auto_1fr_auto] lg:items-center">
-        <div className="resident-avatar-frame"><Avatar className="size-20 sm:size-24" /><i className="resident-sparkle avatar-sparkle-a" aria-hidden="true"/><i className="resident-sparkle avatar-sparkle-b" aria-hidden="true"/></div>
+        <div className="resident-avatar-frame"><Avatar className="size-20 sm:size-24" posY={3} /><i className="resident-sparkle avatar-sparkle-a" aria-hidden="true"/><i className="resident-sparkle avatar-sparkle-b" aria-hidden="true"/></div>
         <div className="min-w-0">
           <h2 className="mb-4 flex flex-wrap items-center gap-3 text-2xl font-black break-words sm:text-3xl">{savedName || '이름 없는 주민'} <span className="resident-level font-pixel">LV. {level===null?'—':level}</span></h2>
           <form className="flex flex-wrap items-end gap-2" onSubmit={e=>{e.preventDefault(); const name=nickname.trim(); if(!name){setMessage('닉네임을 입력해 주세요.');return}; store('xmas-nickname',name);setNickname(name);setSavedName(name);setMessage('이 브라우저에 닉네임을 저장했어요.')}}>
